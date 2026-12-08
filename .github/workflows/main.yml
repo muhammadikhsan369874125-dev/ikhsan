@@ -1,4 +1,5 @@
 
+
 name: Build Naga Swalayan APK
 
 on:
@@ -18,28 +19,57 @@ jobs:
       - name: Ambil kode aplikasi
         uses: actions/checkout@v4
 
+      - name: Siapkan Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+
       - name: Siapkan Java 17
         uses: actions/setup-java@v4
         with:
           distribution: temurin
           java-version: '17'
 
-      - name: Siapkan Gradle
-        uses: gradle/actions/setup-gradle@v4
-        with:
-          gradle-version: '8.9'
-
       - name: Siapkan Android SDK
-        uses: android-actions/setup-android@v4
+        run: |
+          SDKMANAGER=$(find "$ANDROID_HOME/cmdline-tools" -type f -name sdkmanager | head -n 1)
+          yes | "$SDKMANAGER" --licenses
+          "$SDKMANAGER" "platforms;android-34" "build-tools;34.0.0" "platform-tools"
 
-      - name: Instal Android SDK
-        run: sdkmanager "platforms;android-35" "build-tools;35.0.0"
+      - name: Siapkan proyek Capacitor
+        run: |
+          mkdir -p www
+          find . -maxdepth 1 -mindepth 1 \
+            ! -name '.git' \
+            ! -name '.github' \
+            ! -name 'www' \
+            ! -name 'android' \
+            -exec cp -R {} www/ \;
+
+          npm init -y
+          npm install @capacitor/core@6 @capacitor/android@6
+          npm install --save-dev @capacitor/cli@6
+
+          cat > capacitor.config.json <<'EOF'
+          {
+            "appId": "com.nagaswalayan.app",
+            "appName": "Naga Swalayan",
+            "webDir": "www"
+          }
+          EOF
+
+          npx cap add android
+          npx cap sync android
 
       - name: Build APK
-        run: gradle --no-daemon assembleDebug
+        run: |
+          cd android
+          chmod +x gradlew
+          ./gradlew --no-daemon assembleDebug
 
       - name: Simpan APK
         uses: actions/upload-artifact@v4
         with:
           name: NagaSwalayan-APK
-          path: app/build/outputs/apk/debug/app-debug.apk
+          path: android/app/build/outputs/apk/debug/app-debug.apk
+          if-no-files-found: error
