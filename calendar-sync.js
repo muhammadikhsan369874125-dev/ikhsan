@@ -1,14 +1,12 @@
 
 import { CapacitorCalendar } from '@capgo/capacitor-calendar';
 
-async function readCalendarEvents() {
+export async function readCalendarEvents() {
   const permission =
     await CapacitorCalendar.requestReadOnlyCalendarAccess();
 
   if (permission.result !== 'granted') {
-    throw new Error(
-      'Izin membaca kalender belum diberikan. Izinkan akses kalender di HP.'
-    );
+    throw new Error('Izin kalender belum diberikan.');
   }
 
   const from = new Date(2025, 0, 1).getTime();
@@ -30,7 +28,3 @@ async function readCalendarEvents() {
     calendarId: event.calendarId || ''
   }));
 }
-
-window.NagaCalendar = {
-  readCalendarEvents
-};
