@@ -1,7 +1,7 @@
 
 import { CapacitorCalendar } from '@capgo/capacitor-calendar';
 
-export async function readCalendarEvents() {
+async function readCalendarEvents() {
   const permission =
     await CapacitorCalendar.requestReadOnlyCalendarAccess();
 
@@ -13,10 +13,7 @@ export async function readCalendarEvents() {
   const to = new Date(2035, 0, 1).getTime();
 
   const { result } =
-    await CapacitorCalendar.listEventsInRange({
-      from,
-      to
-    });
+    await CapacitorCalendar.listEventsInRange({ from, to });
 
   return result.map(event => ({
     id: String(event.id),
@@ -28,3 +25,6 @@ export async function readCalendarEvents() {
     calendarId: event.calendarId || ''
   }));
 }
+
+window.NagaCalendar = { readCalendarEvents };
+
