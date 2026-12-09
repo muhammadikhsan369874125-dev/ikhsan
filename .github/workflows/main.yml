@@ -64,7 +64,7 @@ jobs:
           sed -i '/<application/i\    <uses-permission android:name="android.permission.READ_CALENDAR" />' android/app/src/main/AndroidManifest.xml
           mkdir -p www
           cp index.html www/index.html
-          npx esbuild calendar-sync.js --bundle --format=iife --global-name=NagaCalendar --outfile=www/calendar-sync.js
+          npx esbuild calendar-sync.js --bundle --format=iife --outfile=www/calendar-sync.js
           npx cap sync android
           
 
