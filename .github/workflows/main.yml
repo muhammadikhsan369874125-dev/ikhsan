@@ -60,6 +60,7 @@ jobs:
           EOF
 
           npx cap add android
+          sed -i '/<application/i\    <uses-permission android:name="android.permission.READ_CALENDAR" />' android/app/src/main/AndroidManifest.xml
           npx cap sync android
 
       - name: Build APK
