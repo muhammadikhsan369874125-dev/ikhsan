@@ -27,4 +27,5 @@ async function readCalendarEvents() {
 }
 
 window.NagaCalendar = { readCalendarEvents };
+window.NAGA_CALENDAR_SCRIPT_LOADED = true;
 
