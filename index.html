@@ -89,7 +89,12 @@ function persist(){
      
 const events = await window.NagaCalendar.readCalendarEvents();
 
-const sample = events.slice(0, 5).map(event => ({
+
+const productEvents = events.filter(event =>
+  /(expired|penarikan|cek exp|alert.*promo|exp\s*[-:]|promo.*telur|telur.*promo)/i.test(event.title || '')
+);
+
+const sample = productEvents.slice(0, 10).map(event => ({
   id: event.id,
   title: event.title,
   startDate: event.startDate,
@@ -98,9 +103,10 @@ const sample = events.slice(0, 5).map(event => ({
 }));
 
 $('notice').textContent =
-  `Berhasil membaca ${events.length} event kalender.`;
+  `Ditemukan ${productEvents.length} acara terkait produk dari ${events.length} total acara.`;
 
 alert(JSON.stringify(sample, null, 2));
+
 
 
     } catch (error) {
