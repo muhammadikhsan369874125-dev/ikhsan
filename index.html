@@ -87,25 +87,124 @@ function persist(){
     throw new Error ('Objek NagaCalendar tidak terbentuk.');
   }
      
+
 const events = await window.NagaCalendar.readCalendarEvents();
 
+const monthNames = {
+  januari: '01', februari: '02', maret: '03',
+  april: '04', mei: '05', juni: '06',
+  juli: '07', agustus: '08', september: '09',
+  oktober: '10', november: '11', desember: '12'
+};
+
+function findExpiry(text) {
+  const source = String(text || '');
+
+  function parseDate(value) {
+    const iso = value.match(/\b(\d{4})-(\d{2})-(\d{2})\b/);
+if (iso) return `${iso[1]}-${iso[2]}-${iso[3]}`;
+    const numeric = value.match(/\b(\d{1,2})[\/-](\d{1,2})[\/-](\d{4})\b/);
+
+    if (numeric) {
+      return `${numeric[3]}-${numeric[2].padStart(2,'0')}-${numeric[1].padStart(2,'0')}`;
+    }
+
+    const words = value.toLowerCase().match(
+      /\b(\d{1,2})\s+(januari|februari|maret|april|mei|juni|juli|agustus|september|oktober|november|desember)\s+(\d{4})\b/
+    );
+
+    if (words) {
+      return `${words[3]}-${monthNames[words[2]]}-${words[1].padStart(2,'0')}`;
+    }
+
+    return '';
+  }
+
+  const explicit = source.match(/tanggal expired[^:\n]*:?\s*([^\n\r]+)/i);
+
+  if (explicit) {
+    const result = parseDate(explicit[1]);
+    if (result) return result;
+  }
+
+  const lines = source.split(/\r?\n/);
+
+  for (const line of lines) {
+    const result = parseDate(line);
+    if (result) return result;
+  }
+
+  return '';
+}
+
+
+
+function dateISO(value) {
+  const d = new Date(Number(value));
+  if (isNaN(d.getTime())) return '';
+  return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
+}
+
+function getCategory(title, description) {
+  const match = description.match(/Kategori\s*:\s*([^\n\r]+)/i);
+  if (match) return match[1].trim();
+
+  const text = (title + ' ' + description).toLowerCase();
+  if (text.includes('telur')) return 'Telur';
+  if (text.includes('sosis') || text.includes('bakso')) return 'Sosis / Bakso';
+  if (text.includes('butter')) return 'Butter';
+  if (text.includes('keju')) return 'Keju';
+  if (text.includes('frozen')) return 'Frozen food';
+  if (text.includes('yogurt')) return 'Yogurt';
+  if (text.includes('susu')) return 'Susu';
+  return 'Lainnya';
+}
 
 const productEvents = events.filter(event =>
-  /(expired|penarikan|cek exp|alert.*promo|exp\s*[-:]|promo.*telur|telur.*promo)/i.test(event.title || '')
+  /(expired|penarikan|cek exp|alert.*promo|promo.*telur|telur.*promo)/i.test(event.title || '')
 );
 
-const sample = productEvents.slice(0, 10).map(event => ({
-  id: event.id,
-  title: event.title,
-  startDate: event.startDate,
-  endDate: event.endDate,
-  description: event.description
-}));
+
+const existing = new Map(data.map(item => [String(item.id), item]));
+
+const preview = productEvents.map(event => {
+  const id = String(event.id);
+  const old = existing.get(id);
+  const description = event.description || '';
+
+  return {
+    id,
+    title: event.title || 'Produk tanpa nama',
+    actionDate: dateISO(event.startDate),
+    expiryDate: findExpiry(description) || old?.expiryDate || '',
+    category: getCategory(event.title || '', description),
+    description,
+    done: old?.done || false,
+    isNew: !old
+  };
+});
+
+const newCount = preview.filter(x => x.isNew).length;
+const updateCount = preview.length - newCount;
+const missingExpiry = preview.filter(x => !x.expiryDate).length;
 
 $('notice').textContent =
-  `Ditemukan ${productEvents.length} acara terkait produk dari ${events.length} total acara.`;
+  `Uji impor: ${preview.length} event produk. Data belum disimpan.`;
 
-alert(JSON.stringify(sample, null, 2));
+alert(JSON.stringify({
+  totalEventProduk: preview.length,
+  dataBaru: newCount,
+  dataDiperbarui: updateCount,
+  tanpaTanggalExpired: missingExpiry,
+  contoh: preview.slice(0, 5).map(x => ({
+    title: x.title,
+    actionDate: x.actionDate,
+    expiryDate: x.expiryDate,
+    category: x.category,
+    isNew: x.isNew
+  }))
+}, null, 2));
+
 
 
 
