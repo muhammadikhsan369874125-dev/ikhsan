@@ -19,15 +19,46 @@
   const $=id=>document.getElementById(id);
   const dateFmt=s=>{if(!s)return '—';const d=new Date(s+'T00:00:00');return Number.isNaN(d.getTime())?s:new Intl.DateTimeFormat('id-ID',{day:'2-digit',month:'short',year:'numeric'}).format(d)};
   const dayDiff=s=>{if(!s)return null;const a=new Date();a.setHours(0,0,0,0);const b=new Date(s+'T00:00:00');return Math.round((b-a)/86400000)};
-  let base=(window.NAGA_SEED&&Array.isArray(window.NAGA_SEED.events))?window.NAGA_SEED.events:[];
-  let saved={};try{saved=JSON.parse(localStorage.getItem(KEY)||'{}')||{};}catch(_){saved={};}
-  let data=base.map(x=>({...x,done:!!saved[x.id]}));
+  
+const base=(window.NAGA_SEED&&Array.isArray(window.NAGA_SEED.events))?window.NAGA_SEED.events:[];
+let saved={};
+try{saved=JSON.parse(localStorage.getItem(KEY)||'{}')||{};}catch(_){saved={};}
+
+const newStorage=Array.isArray(saved.imported);
+const savedDone=newStorage?(saved.done||{}):saved;
+const imported=newStorage?saved.imported:[];
+const baseIds=new Set(base.map(x=>x.id));
+
+let data=[...base,...imported.filter(x=>!baseIds.has(x.id))]
+  .map(x=>({...x,done:!!savedDone[x.id]}));
+
   const categories=[...new Set(data.map(x=>x.category||'Lainnya'))].sort((a,b)=>a.localeCompare(b,'id'));
   categories.forEach(c=>{const o=document.createElement('option');o.value=c;o.textContent=c;$('category').appendChild(o);});
   function stats(){const today=new Date();today.setHours(0,0,0,0);$('totalCount').textContent=data.length;$('doneCount').textContent=data.filter(x=>x.done).length;$('actionCount').textContent=data.filter(x=>!x.done&&x.actionDate&&dayDiff(x.actionDate)<=0).length;$('soonCount').textContent=data.filter(x=>{const d=dayDiff(x.expiryDate);return d!==null&&d>=0&&d<=30}).length;}
   function status(x){if(x.done)return ['Sudah ditangani','done'];const a=dayDiff(x.actionDate),e=dayDiff(x.expiryDate);if(a!==null&&a<=0)return ['Perlu tindakan','due'];if(e!==null&&e<0)return ['Lewat expired','due'];return ['Terjadwal','later'];}
   function render(){stats();let list=data.filter(x=>{const q=$('search').value.trim().toLocaleLowerCase('id');const text=(x.title+' '+x.category+' '+x.description).toLocaleLowerCase('id');return (!q||text.includes(q))&&(!$('category').value||x.category===$('category').value)&&(!$('statusFilter').value||($('statusFilter').value==='done'?x.done:!x.done));});const sort=$('sort').value;list.sort((a,b)=>{const av=sort==='name'?a.title:sort==='expiry'?(a.expiryDate||'9999'): (a.actionDate||a.expiryDate||'9999');const bv=sort==='name'?b.title:sort==='expiry'?(b.expiryDate||'9999'):(b.actionDate||b.expiryDate||'9999');return av.localeCompare(bv,'id');});const body=$('rows');body.replaceChildren();list.forEach(x=>{const tr=document.createElement('tr');const name=document.createElement('td');name.textContent=x.title;const desc=document.createElement('span');desc.className='subline';desc.textContent=x.description||'';name.appendChild(desc);const cat=document.createElement('td');cat.textContent=x.category||'Lainnya';const act=document.createElement('td');act.className='date';act.textContent=x.actionDate?dateFmt(x.actionDate):'—';const exp=document.createElement('td');exp.className='date';exp.textContent=dateFmt(x.expiryDate);const st=document.createElement('td');const tag=document.createElement('button');tag.type='button';const [label,cls]=status(x);tag.className='tag '+cls;tag.textContent=label;tag.title='Ketuk untuk mengubah status penanganan';tag.setAttribute('aria-label','Ubah status '+x.title);tag.addEventListener('click',()=>{x.done=!x.done;persist();render();$('notice').textContent='Status penanganan diperbarui dan disimpan di perangkat ini.';});st.appendChild(tag);const cal=document.createElement('td');if(x.url){const a=document.createElement('a');a.className='calendar-open';a.href=x.url;a.target='_blank';a.rel='noopener noreferrer';a.textContent='Buka ↗';cal.appendChild(a);}else cal.textContent='—';tr.append(name,cat,act,exp,st,cal);body.appendChild(tr);});$('empty').hidden=list.length!==0;$('showing').textContent=`Menampilkan ${list.length} dari ${data.length} produk`;}
-  function persist(){try{const o={};data.forEach(x=>{if(x.done)o[x.id]=true;});localStorage.setItem(KEY,JSON.stringify(o));}catch(_){$('notice').textContent='Penyimpanan lokal tidak tersedia. Status tidak dapat disimpan.';} }
+  
+function persist(){
+  try{
+    const done={};
+    data.forEach(x=>{
+      if(x.done) done[x.id]=true;
+    });
+
+    const baseIds=new Set(base.map(x=>x.id));
+    const imported=data
+      .filter(x=>!baseIds.has(x.id))
+      .map(({done,...x})=>x);
+
+    localStorage.setItem(KEY,JSON.stringify({
+      done,
+      imported
+    }));
+  }catch(_){
+    $('notice').textContent='Penyimpanan lokal tidak tersedia. Data tidak dapat disimpan.';
+  }
+}
+
   function csv(){const esc=v=>'"'+String(v??'').replaceAll('"','""')+'"';const rows=[['Produk','Kategori','Tanggal tindakan','Tanggal expired','Status','Link Google Calendar'],...data.map(x=>[x.title,x.category,x.actionDate,x.expiryDate,x.done?'Sudah ditangani':'Belum ditangani',x.url])];const blob=new Blob(['\ufeff'+rows.map(r=>r.map(esc).join(',')).join('\r\n')],{type:'text/csv;charset=utf-8'});download(blob,'naga-expired.csv');}
   function download(blob,name){const u=URL.createObjectURL(blob);const a=document.createElement('a');a.href=u;a.download=name;document.body.appendChild(a);a.click();a.remove();URL.revokeObjectURL(u);}
   $('search').addEventListener('input',render);['category','statusFilter','sort'].forEach(id=>$(id).addEventListener('change',render));$('resetBtn').addEventListener('click',()=>{$('search').value='';$('category').value='';$('statusFilter').value='';$('sort').value='action';render();});
@@ -55,12 +86,22 @@
   if (!window.NagaCalendar) {
     throw new Error ('Objek NagaCalendar tidak terbentuk.');
   }
-      const events = await window.NagaCalendar.readCalendarEvents();
+     
+const events = await window.NagaCalendar.readCalendarEvents();
 
-      $('notice').textContent =
-        `Berhasil membaca ${events.length} event kalender. Data produk belum diubah.`;
+const sample = events.slice(0, 5).map(event => ({
+  id: event.id,
+  title: event.title,
+  startDate: event.startDate,
+  endDate: event.endDate,
+  description: event.description
+}));
 
-      console.log('Data Google Calendar:', events);
+$('notice').textContent =
+  `Berhasil membaca ${events.length} event kalender.`;
+
+alert(JSON.stringify(sample, null, 2));
+
 
     } catch (error) {
       $('notice').textContent =
