@@ -66,7 +66,7 @@ jobs:
           cp index.html www/index.html
           npx esbuild calendar-sync.js --bundle --format=iife --outfile=www/calendar-sync.js
           ls -l www/calendar-sync.js
-          test -n 5 www/calendar-sync.js
+          test -s www/calendar-sync.js
           npx cap sync android
           ls -l android/app/src/main/assets/public/calendar-sync.js
           test -s android/app/src/main/assets/public/calendar-sync.js
