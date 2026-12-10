@@ -165,45 +165,47 @@ const productEvents = events.filter(event =>
 );
 
 
-const existing = new Map(data.map(item => [String(item.id), item]));
 
-const preview = productEvents.map(event => {
+const existing = new Map(data.map(item => [String(item.id), item]));
+let added = 0;
+let updated = 0;
+
+productEvents.forEach(event => {
   const id = String(event.id);
   const old = existing.get(id);
   const description = event.description || '';
 
-  return {
+  const expiryDate =
+    findExpiry(description) ||
+    (old && old.expiryDate) ||
+    '';
+
+  const item = {
     id,
     title: event.title || 'Produk tanpa nama',
     actionDate: dateISO(event.startDate),
-    expiryDate: findExpiry(description) || old?.expiryDate || '',
+    expiryDate,
     category: getCategory(event.title || '', description),
     description,
-    done: old?.done || false,
-    isNew: !old
+    url: old?.url || '',
+    done: old?.done || false
   };
+
+  if (old) {
+    Object.assign(old, item);
+    updated++;
+  } else {
+    data.push(item);
+    existing.set(id, item);
+    added++;
+  }
 });
 
-const newCount = preview.filter(x => x.isNew).length;
-const updateCount = preview.length - newCount;
-const missingExpiry = preview.filter(x => !x.expiryDate).length;
+persist();
+render();
 
 $('notice').textContent =
-  `Uji impor: ${preview.length} event produk. Data belum disimpan.`;
-
-alert(JSON.stringify({
-  totalEventProduk: preview.length,
-  dataBaru: newCount,
-  dataDiperbarui: updateCount,
-  tanpaTanggalExpired: missingExpiry,
-  contoh: preview.slice(0, 5).map(x => ({
-    title: x.title,
-    actionDate: x.actionDate,
-    expiryDate: x.expiryDate,
-    category: x.category,
-    isNew: x.isNew
-  }))
-}, null, 2));
+  `Impor berhasil: ${added} data baru, ${updated} data diperbarui.`;
 
 
 
@@ -216,6 +218,6 @@ alert(JSON.stringify({
       btn.textContent = 'Perbarui Data Calendar';
     }
   });
-  $('notice').textContent='Snapshot Google Calendar per 7 Desember 2026. Ketuk dua kali baris produk untuk mengubah status penanganan.';render();
+
 })();
 </script></body></html>
