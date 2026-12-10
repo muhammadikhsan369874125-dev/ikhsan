@@ -65,6 +65,8 @@ jobs:
           mkdir -p www
           cp index.html www/index.html
           npx esbuild calendar-sync.js --bundle --format=iife --outfile=www/calendar-sync.js
+          ls -l www/
+          head -n 5 www/calendar-sync.js
           npx cap sync android
           
 
