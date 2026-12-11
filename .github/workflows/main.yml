@@ -50,6 +50,7 @@ jobs:
           npm install @capacitor/core@8 @capacitor/android@8
           npm install --save-dev @capacitor/cli@8
           npm install @capgo/capacitor-calendar@8.0.9
+          npm install @capacitor/local-notifications@8
           npm install --save-dev esbuild
 
           cat > capacitor.config.json <<'EOF'

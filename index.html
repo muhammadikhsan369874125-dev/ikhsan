@@ -203,7 +203,7 @@ productEvents.forEach(event => {
 
 persist();
 render();
-
+await window.NagaNotifications.schedule(data);
 $('notice').textContent =
   `Impor berhasil: ${added} data baru, ${updated} data diperbarui.`;
 
