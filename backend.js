@@ -22,7 +22,10 @@ const showSession = async (session) => {
     message.textContent = 'Profil akun belum tersedia. Hubungi admin.';
     return;
   }
-  document.getElementById('sessionName').textContent = `${profile.full_name || profile.username || 'Pengguna'} · ${profile.role}`;
+    const sessionName = document.getElementById('sessionName');
+  if (sessionName) {
+    sessionName.textContent = `${profile.full_name || profile.username || 'Pengguna'} · ${profile.role}`;
+  }
   document.getElementById('authScreen').hidden = true;
   document.body.classList.add('authenticated');
   window.NAGA_SESSION = { userId: session.user.id, role: profile.role, username: profile.username };
