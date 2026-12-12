@@ -1,0 +1,4 @@
+[functions.login-with-pin]
+# Login is intentionally unauthenticated before the user has a session.
+# The function validates username+PIN server-side and returns a one-time magic-link token.
+verify_jwt = false

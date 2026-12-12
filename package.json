@@ -1,8 +1,20 @@
 {
-"name": "naga-swalayan-expired-management",
-  "version": "2.0.0",
-    "private": true,
+  "name": "naga-swalayan-expired-management",
+  "version": "2.5.0",
+  "private": true,
+  "description": "Naga Swalayan Expired Management Android application",
+  "scripts": {
+    "build:web": "esbuild calendar-sync.js --bundle --format=iife --outfile=www/calendar-sync.js"
+  },
   "dependencies": {
-    "@capacitor/local-notifications": "^8.3.1"
+    "@capacitor/core": "^8.3.1",
+    "@capacitor/local-notifications": "^8.3.1",
+    "@capgo/capacitor-calendar": "8.0.9",
+    "@supabase/supabase-js": "^2.90.0"
+  },
+  "devDependencies": {
+    "@capacitor/android": "^8.3.1",
+    "@capacitor/cli": "^8.3.1",
+    "esbuild": "^0.27.0"
   }
 }
