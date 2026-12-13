@@ -58,8 +58,27 @@ form?.addEventListener('submit', async (event) => {
   submit.textContent = 'Memeriksa...';
   message.textContent = '';
   try {
-    const { data, error } = await supabase.functions.invoke('login-with-pin', { body: { username, pin } });
-    if (error || !data?.token_hash) throw new Error(data?.error || 'Login gagal. Periksa username dan PIN.');
+    const { data, error } = await supabase.functions.invoke('login-with-pin', {
+  body: { username, pin }
+});
+
+if (error) {
+  let detail = error.message || 'Permintaan login gagal.';
+
+  if (error.context && typeof error.context.clone === 'function') {
+    try {
+      const response = await error.context.clone().json();
+      detail = response.error || response.message || detail;
+    } catch {}
+  }
+
+  throw new Error(detail);
+}
+
+if (!data?.token_hash) {
+  throw new Error(data?.error || 'Server tidak mengirim token login.');
+}
+   
     const { data: verified, error: verifyError } = await supabase.auth.verifyOtp({ token_hash: data.token_hash, type: 'magiclink' });
     if (verifyError) throw verifyError;
     await showSession(verified.session);
