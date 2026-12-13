@@ -24,9 +24,13 @@ const showSession = async (session) => {
     .single();
 
   if (error || !profile) {
-    await supabase.auth.signOut();
-    message.textContent = 'Profil akun belum tersedia. Hubungi admin.';
-    return;
+  const detail = error
+    ? `${error.code || 'ERROR'}: ${error.message}`
+    : 'Data profil tidak ditemukan untuk akun ini.';
+
+  message.textContent = `Gagal membaca profil: ${detail}`;
+  await supabase.auth.signOut();
+  return;
   }
 
   const sessionName = document.getElementById('sessionName');
