@@ -49,26 +49,7 @@ const showSession = async (session) => {
   }
 };
 
-  const { data: profile, error } = await supabase.from('profiles')
-    .select('full_name, role, username').eq('id', session.user.id).single();
-  if (error || !profile) {
-    await supabase.auth.signOut();
-    message.textContent = 'Profil akun belum tersedia. Hubungi admin.';
-    return;
-  }
-    const sessionName = document.getElementById('sessionName');
-  if (sessionName) {
-    sessionName.textContent = `${profile.full_name || profile.username || 'Pengguna'} · ${profile.role}`;
-  }
-  document.getElementById('authScreen').hidden = true;
-  document.body.classList.add('authenticated');
-  window.NAGA_SESSION = { userId: session.user.id, role: profile.role, username: profile.username };
-  // Role-specific tools are hidden from staff; status confirmation remains available.
-  if (profile.role !== 'admin') {
-    document.querySelector('.panel.tools')?.setAttribute('hidden', '');
-  }
-};
-
+  
 form?.addEventListener('submit', async (event) => {
   event.preventDefault();
   const username = document.getElementById('loginUsername').value.trim();
