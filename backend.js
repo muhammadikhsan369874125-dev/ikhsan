@@ -1,7 +1,7 @@
 import { createClient } from '@supabase/supabase-js';
 
 const SUPABASE_URL = 'https://iaqbssfbjnjofndxoicx.supabase.co';
-const SUPABASE_ANON_KEY = 'sb_publishable_7YyIxG-8AzwdL4LGIpBTeA_w8Jts-l';
+const SUPABASE_ANON_KEY = 'TEMPEL_PUBLISHABLE_KEY_YANG_BARU';
 const supabase = createClient(SUPABASE_URL, SUPABASE_ANON_KEY, {
   auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: true }
 });
