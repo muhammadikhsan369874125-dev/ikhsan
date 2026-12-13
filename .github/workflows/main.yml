@@ -29,7 +29,8 @@ jobs:
         with:
           distribution: temurin
           java-version: '21'
-
+      - name: Setup Gradle Cache
+        uses: gradle/actions/setup-gradle@v4
       - name: Siapkan Android SDK
         run: |
           SDKMANAGER=$(find "$ANDROID_HOME/cmdline-tools" -type f -name sdkmanager | head -n 1)
