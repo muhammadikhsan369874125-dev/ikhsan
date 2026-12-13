@@ -1,7 +1,7 @@
 import { createClient } from '@supabase/supabase-js';
 
 const SUPABASE_URL = 'https://iaqbssfbjnjofndxoicx.supabase.co';
-const SUPABASE_ANON_KEY = 'sb_publishable_7YyIxG-8AzwdL4LGIpBTeA_w_8Jts-';
+const SUPABASE_ANON_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImlhcWJzc2Ziam5qb2ZuZHhvaWN4Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTcwNzA3NTIsImV4cCI6MjExMjY0Njc1Mn0.vwYmGrdJYwcH4-8W_oEfvd92hWw9VPuEWOdmdW7XWHs';
 const supabase = createClient(SUPABASE_URL, SUPABASE_ANON_KEY, {
   auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: true }
 });
