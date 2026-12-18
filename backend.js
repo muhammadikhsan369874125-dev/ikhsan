@@ -74,6 +74,152 @@ function createProfileScreen() {
   addField('Jabatan / Role', 'profileRole');
   addField('PIN', 'profilePin');
 
+  const changePinBox = document.createElement('div');
+  changePinBox.id = 'changePinBox';
+
+  Object.assign(changePinBox.style, {
+    background: '#1e293b',
+    borderRadius: '14px',
+    padding: '20px',
+    marginTop: '20px'
+  });
+
+  changePinBox.innerHTML = `
+    <h3 style="margin:0 0 8px;color:white">Ganti PIN</h3>
+    <p style="color:#94a3b8;font-size:13px">
+      Gunakan PIN baru sebanyak 6 angka.
+    </p>
+
+    <form id="changePinForm">
+      <label style="display:block;margin:14px 0 6px">PIN lama</label>
+      <input id="currentPin" type="password"
+        inputmode="numeric" maxlength="6"
+        pattern="[0-9]{6}" autocomplete="current-password"
+        required placeholder="Masukkan PIN lama"
+        style="width:100%;padding:13px;border-radius:8px;
+        border:1px solid #475569;background:#0f172a;
+        color:white;font-size:16px;box-sizing:border-box">
+
+      <label style="display:block;margin:14px 0 6px">PIN baru</label>
+      <input id="newPin" type="password"
+        inputmode="numeric" maxlength="6"
+        pattern="[0-9]{6}" autocomplete="new-password"
+        required placeholder="6 angka"
+        style="width:100%;padding:13px;border-radius:8px;
+        border:1px solid #475569;background:#0f172a;
+        color:white;font-size:16px;box-sizing:border-box">
+
+      <label style="display:block;margin:14px 0 6px">
+        Ulangi PIN baru
+      </label>
+      <input id="confirmPin" type="password"
+        inputmode="numeric" maxlength="6"
+        pattern="[0-9]{6}" autocomplete="new-password"
+        required placeholder="Ulangi 6 angka"
+        style="width:100%;padding:13px;border-radius:8px;
+        border:1px solid #475569;background:#0f172a;
+        color:white;font-size:16px;box-sizing:border-box">
+
+      <p id="changePinMessage" role="status"
+        style="font-size:13px;min-height:20px"></p>
+
+      <button id="changePinSubmit" type="submit"
+        style="width:100%;padding:14px;border:0;
+        border-radius:9px;background:#2563eb;
+        color:white;font-size:15px;font-weight:bold">
+        Perbarui PIN
+      </button>
+    </form>
+  `;
+
+  card.appendChild(changePinBox);
+
+  changePinBox.querySelector('#changePinForm')
+    .addEventListener('submit', async (event) => {
+      event.preventDefault();
+
+      const currentPin =
+        changePinBox.querySelector('#currentPin').value;
+
+      const newPin =
+        changePinBox.querySelector('#newPin').value;
+
+      const confirmPin =
+        changePinBox.querySelector('#confirmPin').value;
+
+      const result =
+        changePinBox.querySelector('#changePinMessage');
+
+      const button =
+        changePinBox.querySelector('#changePinSubmit');
+
+      result.style.color = '#fca5a5';
+      result.textContent = '';
+
+      if (!/^\d{6}$/.test(currentPin) ||
+          !/^\d{6}$/.test(newPin)) {
+        result.textContent = 'Semua PIN harus terdiri dari 6 angka.';
+        return;
+      }
+
+      if (newPin !== confirmPin) {
+        result.textContent = 'Konfirmasi PIN baru tidak cocok.';
+        return;
+      }
+
+      if (currentPin === newPin) {
+        result.textContent = 'PIN baru harus berbeda dari PIN lama.';
+        return;
+      }
+
+      button.disabled = true;
+      button.textContent = 'Memproses...';
+
+      try {
+        const { data, error } =
+          await supabase.functions.invoke('change-pin', {
+            body: {
+              current_pin: currentPin,
+              new_pin: newPin
+            }
+          });
+
+        if (error) {
+          let detail = data?.error || error.message;
+
+          if (error.context &&
+              typeof error.context.clone === 'function') {
+            try {
+              const response =
+                await error.context.clone().json();
+              detail = response.error || detail;
+            } catch {}
+          }
+
+          throw new Error(detail);
+        }
+
+        if (!data?.success) {
+          throw new Error(data?.error || 'Gagal memperbarui PIN.');
+        }
+
+        result.style.color = '#86efac';
+        result.textContent = 'PIN berhasil diperbarui!';
+
+        changePinBox.querySelector('#currentPin').value = '';
+        changePinBox.querySelector('#newPin').value = '';
+        changePinBox.querySelector('#confirmPin').value = '';
+
+      } catch (error) {
+        result.style.color = '#fca5a5';
+        result.textContent =
+          error.message || 'Terjadi kesalahan.';
+      } finally {
+        button.disabled = false;
+        button.textContent = 'Perbarui PIN';
+      }
+    });
+
   const backButton = document.createElement('button');
   backButton.textContent = 'Kembali ke Dashboard';
   Object.assign(backButton.style, {
