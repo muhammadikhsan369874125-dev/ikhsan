@@ -3,7 +3,9 @@ name: Build Naga Swalayan APK
 on:
   workflow_dispatch:
   push:
-    branches: [main]
+    branches:
+      - main
+      - fix/android15-local-notifications-v2.5.1
 
 permissions:
   contents: read
@@ -11,54 +13,94 @@ permissions:
 jobs:
   build:
     runs-on: ubuntu-latest
+
     steps:
-      - name: Checkout source
+      - name: Ambil kode aplikasi
         uses: actions/checkout@v4
-      - name: Setup Node.js
+
+      - name: Siapkan Node.js
         uses: actions/setup-node@v4
         with:
           node-version: '22'
-      - name: Setup Java 21
+
+      - name: Siapkan Java 21
         uses: actions/setup-java@v4
         with:
           distribution: temurin
           java-version: '21'
-      - name: Setup Android SDK
+
+      - name: Setup Gradle Cache
+        uses: gradle/actions/setup-gradle@v4
+
+      - name: Siapkan Android SDK
         run: |
           SDKMANAGER=$(find "$ANDROID_HOME/cmdline-tools" -type f -name sdkmanager | head -n 1)
           yes | "$SDKMANAGER" --licenses
           "$SDKMANAGER" "platforms;android-36" "build-tools;36.0.0" "platform-tools"
-      - name: Install dependencies
-        run: npm install
-      - name: Prepare Capacitor web assets
+
+      - name: Siapkan proyek Capacitor
         run: |
           mkdir -p www
+          find . -maxdepth 1 -mindepth 1 \
+            ! -name '.git' \
+            ! -name '.github' \
+            ! -name 'www' \
+            ! -name 'android' \
+            -exec cp -R {} www/ \;
+
+          npm init -y
+          npm install @capacitor/core@8 @capacitor/android@8
+          npm install --save-dev @capacitor/cli@8
+          npm install @capgo/capacitor-calendar@8.0.9
+          npm install @capacitor/local-notifications@8.3.1
+          npm install @supabase/supabase-js@^2.90.0
+          npm install --save-dev esbuild
+
+          cat > capacitor.config.json <<'EOF'
+          {
+            "appId": "com.nagaswalayan.app",
+            "appName": "Naga Swalayan",
+            "webDir": "www"
+          }
+          EOF
+
+          npx cap add android
+
+          # Runtime permissions needed by Android 13+ notifications and Android 12+ exact alarms.
+          python - <<'PYMANIFEST'
+          from pathlib import Path
+          manifest = Path("android/app/src/main/AndroidManifest.xml")
+          xml = manifest.read_text()
+          permissions = "    <uses-permission android:name=\"android.permission.READ_CALENDAR\" />\n    <uses-permission android:name=\"android.permission.POST_NOTIFICATIONS\" />\n    <uses-permission android:name=\"android.permission.SCHEDULE_EXACT_ALARM\" />\n"
+          if "android.permission.POST_NOTIFICATIONS" not in xml:
+              xml = xml.replace("<application", permissions + "    <application", 1)
+          manifest.write_text(xml)
+          PYMANIFEST
+
+          mkdir -p android/app/src/main/res/raw
+          cp assets/naga_notification.wav android/app/src/main/res/raw/naga_notification.wav
+
           cp index.html www/index.html
           npx esbuild calendar-sync.js --bundle --format=iife --outfile=www/calendar-sync.js
-          npx esbuild backend.js --bundle --format=esm --outfile=www/backend.js
-          npx cap init "Naga Swalayan" "com.nagaswalayan.app" --web-dir www
-          npx cap add android
+          npx esbuild backend.js --bundle --format=esm --platform=browser --outfile=www/backend.js
+          test -s www/calendar-sync.js
           npx cap sync android
-      - name: Set Android version
-        env:
-          BUILD_NUMBER: ${{ github.run_number }}
+          test -s android/app/src/main/assets/public/calendar-sync.js
+
+      - name: Set Versi Aplikasi 2.5.1
         run: |
-          python3 - <<'PY'
-          import os,re
-          p='android/app/build.gradle'
-          s=open(p).read()
-          s=re.sub(r'versionCode\s+\d+', 'versionCode '+os.environ['BUILD_NUMBER'], s, count=1)
-          s=re.sub(r'versionName\\s+"[^"]+"', 'versionName "2.5.0"', s, count=1)
-          open(p,'w').write(s)
-          PY
-      - name: Build debug APK
+          sed -i 's/versionCode [0-9]\+/versionCode 251/' android/app/build.gradle
+          sed -i 's/versionName "[^"]*"/versionName "2.5.1"/' android/app/build.gradle
+
+      - name: Build APK
         run: |
           cd android
           chmod +x gradlew
           ./gradlew --no-daemon assembleDebug
-      - name: Upload APK
+
+      - name: Simpan APK
         uses: actions/upload-artifact@v4
         with:
-          name: NagaSwalayan-Expired-Management-v2.5.0
+          name: NagaSwalayan-APK-v2.5.1
           path: android/app/build/outputs/apk/debug/app-debug.apk
           if-no-files-found: error
