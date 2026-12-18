@@ -7,7 +7,9 @@ on:
   push:
     branches:
       - main
-
+      - fix/android15-local-notifications-v2.5.1
+      - feature/profile-screen-v2.6-3
+      
 permissions:
   contents: read
 
