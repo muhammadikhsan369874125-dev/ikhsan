@@ -286,6 +286,132 @@ function addProfileButton() {
   sessionBar.appendChild(button);
 }
 
+async function renderAdminStaffPanel() {
+  if (window.NAGA_SESSION?.role !== 'admin') return;
+
+  let panel = document.getElementById('adminStaffPanel');
+
+  if (!panel) {
+    panel = document.createElement('section');
+    panel.id = 'adminStaffPanel';
+    panel.style.cssText =
+      'background:#fff;border:1px solid #e7eaf0;border-radius:14px;padding:18px;margin:16px auto;max-width:1180px;';
+
+    const main = document.querySelector('main') ||
+      document.querySelector('.wrap') || document.body;
+
+    main.prepend(panel);
+  }
+
+  panel.innerHTML = `
+    <h2 style="margin:0 0 6px;color:#172554;font-size:17px">
+      Persetujuan Akun Staf
+    </h2>
+    <p style="margin:0 0 12px;color:#697386;font-size:12px">
+      Pendaftaran staf yang menunggu persetujuan Admin.
+    </p>
+    <div id="adminStaffList">Memuat data...</div>
+    <p id="adminStaffStatus" style="font-size:12px;color:#697386"></p>
+  `;
+
+  const list = document.getElementById('adminStaffList');
+  const status = document.getElementById('adminStaffStatus');
+
+  const { data: staff, error } = await supabase
+    .from('profiles')
+    .select('id,full_name,username,created_at')
+    .eq('role', 'staff')
+    .eq('approval_status', 'pending')
+    .order('created_at', { ascending: true });
+
+  list.innerHTML = '';
+
+  if (error) {
+    status.textContent = 'Gagal memuat: ' + error.message;
+    return;
+  }
+
+  if (!staff?.length) {
+    status.textContent = 'Tidak ada pendaftaran yang menunggu persetujuan.';
+    return;
+  }
+
+  status.textContent = staff.length + ' akun menunggu persetujuan.';
+
+  staff.forEach(person => {
+    const item = document.createElement('div');
+    item.style.cssText =
+      'display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;border-top:1px solid #e7eaf0;padding:12px 0;';
+
+    const info = document.createElement('div');
+    const name = document.createElement('strong');
+    name.textContent = person.full_name || 'Tanpa nama';
+
+    const username = document.createElement('div');
+    username.textContent = '@' + (person.username || '-');
+    username.style.cssText = 'font-size:11px;color:#697386';
+
+    info.append(name, username);
+
+    const actions = document.createElement('div');
+    actions.style.cssText = 'display:flex;gap:7px';
+
+    const approve = document.createElement('button');
+    approve.textContent = 'Setujui';
+    approve.type = 'button';
+    approve.style.cssText =
+      'background:#167348;color:white;border:0;border-radius:8px;padding:8px 12px';
+
+    const reject = document.createElement('button');
+    reject.textContent = 'Tolak';
+    reject.type = 'button';
+    reject.style.cssText =
+      'background:white;color:#b91c1c;border:1px solid #df1f26;border-radius:8px;padding:8px 12px';
+
+    async function decide(decision) {
+      const action = decision === 'approved' ? 'menyetujui' : 'menolak';
+
+      if (!confirm(`Yakin ingin ${action} akun ${person.full_name}?`)) return;
+
+      approve.disabled = true;
+      reject.disabled = true;
+      status.textContent = 'Memproses keputusan...';
+
+      try {
+        const { data, error } = await supabase.functions.invoke(
+          'approve-staff',
+          {
+            body: {
+              user_id: person.id,
+              decision
+            }
+          }
+        );
+
+        if (error) throw error;
+        if (!data?.success) {
+          throw new Error(data?.error || 'Keputusan gagal disimpan.');
+        }
+
+        status.textContent = data.message;
+        await renderAdminStaffPanel();
+
+      } catch (err) {
+        status.textContent = 'Gagal: ' + (err.message || 'Terjadi kesalahan.');
+        approve.disabled = false;
+        reject.disabled = false;
+      }
+    }
+
+    approve.addEventListener('click', () => decide('approved'));
+    reject.addEventListener('click', () => decide('rejected'));
+
+    actions.append(approve, reject);
+    item.append(info, actions);
+    list.append(item);
+  });
+}
+
 const showSession = async (session) => {
   if (!session) {
     currentProfile = null;
