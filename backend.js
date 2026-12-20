@@ -133,7 +133,33 @@ function createProfileScreen() {
   `;
 
   card.appendChild(changePinBox);
+   const adminStaffButton = document.createElement('button');
+   adminStaffButton.id = 'adminStaffButton';
+   adminStaffButton.textContent = 'Kelola Persetujuan Akun Staf';
 
+Object.assign(adminStaffButton.style, {
+  display: 'none',
+  width: '100%',
+  padding: '14px',
+  marginTop: '14px',
+  border: '0',
+  borderRadius: '10px',
+  background: '#167348',
+  color: '#ffffff',
+  fontSize: '15px',
+  fontWeight: 'bold'
+});
+
+adminStaffButton.addEventListener('click', async () => {
+  screen.hidden = true;
+  document.body.classList.add('authenticated');
+  await renderAdminStaffPanel();
+  document.getElementById('adminStaffPanel')
+    ?.scrollIntoView({ behavior: 'smooth' });
+});
+
+card.appendChild(adminStaffButton);
+  
   changePinBox.querySelector('#changePinForm')
     .addEventListener('submit', async (event) => {
       event.preventDefault();
@@ -256,6 +282,12 @@ function updateProfileScreen(profile) {
 
   // PIN tidak pernah dibaca dari database atau ditampilkan.
   document.getElementById('profilePin').textContent = '••••••';
+  const adminButton = document.getElementById('adminStaffButton');
+
+  if (adminButton) {
+    adminButton.style.display =
+      profile.role === 'admin' ? 'block' : 'none';
+}
 }
 
 function addProfileButton() {
