@@ -20,13 +20,6 @@ jobs:
       - name: Ambil kode aplikasi
         uses: actions/checkout@v4
 
-      - name: Deploy approve-staff ke Supabase
-        run: |
-          npx supabase@latest functions deploy approve-staff- --project-ref "$SUPABASE_PROJECT_REF" --use-api
-        env:
-          SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
-          SUPABASE_PROJECT_REF: ${{ secrets.SUPABASE_PROJECT_REF }}
-
       - name: Siapkan Node.js
         uses: actions/setup-node@v4
         with:
