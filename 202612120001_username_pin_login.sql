@@ -30,7 +30,7 @@ begin
   ) then
     raise exception 'admin_only';
   end if;
-  if p_pin !~ '^[0-9]{4}$' then raise exception 'pin_must_be_4_digits'; end if;
+  if p_pin !~ '^[0-9]{6}$' then raise exception 'pin_must_be_6_digits'; end if;
   insert into public.login_credentials(user_id,pin_hash,failed_attempts,locked_until,updated_at)
   values (p_user_id, extensions.crypt(p_pin, extensions.gen_salt('bf', 12)), 0, null, now())
   on conflict (user_id) do update set
