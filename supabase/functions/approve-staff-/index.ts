@@ -28,11 +28,39 @@ Deno.serve(async (req) => {
 
   try {
     const url = Deno.env.get("SUPABASE_URL");
-    const anonKey = Deno.env.get("SUPABASE_ANON_KEY");
-    const serviceKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY");
+
+    // Supabase menyediakan API keys baru sebagai JSON map.
+    // Ambil key "default" dan tetap dukung nama environment legacy.
+    function readDefaultKey(envName: string): string | null {
+      const raw = Deno.env.get(envName);
+      if (!raw) return null;
+
+      try {
+        const parsed = JSON.parse(raw);
+        if (parsed && typeof parsed === "object" &&
+            typeof parsed.default === "string" && parsed.default.length > 0) {
+          return parsed.default;
+        }
+      } catch {
+        // Bukan JSON map; lanjutkan fallback untuk secret legacy.
+      }
+      return null;
+    }
+
+    const anonKey =
+      readDefaultKey("SUPABASE_PUBLISHABLE_KEYS") ??
+      Deno.env.get("SUPABASE_ANON_KEY");
+    const serviceKey =
+      readDefaultKey("SUPABASE_SECRET_KEYS") ??
+      Deno.env.get("SUPABASE_SERVICE_ROLE_KEY");
 
     if (!url || !anonKey || !serviceKey) {
-      throw new Error("Konfigurasi Supabase tidak lengkap.");
+      console.error("Supabase function credentials are missing", {
+        hasUrl: !!url,
+        hasPublishableKey: !!anonKey,
+        hasSecretKey: !!serviceKey,
+      });
+      throw new Error("Konfigurasi Supabase tidak lengkap. Pastikan default API keys tersedia pada Edge Function.");
     }
 
     const authHeader = req.headers.get("Authorization");
