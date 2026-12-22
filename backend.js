@@ -411,7 +411,7 @@ async function renderAdminStaffPanel() {
 
       try {
         const { data, error } = await supabase.functions.invoke(
-          'approve-staff',
+          'approve-staff-',
           {
             body: {
               user_id: person.id,
