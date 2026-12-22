@@ -428,11 +428,28 @@ async function renderAdminStaffPanel() {
         status.textContent = data.message;
         await renderAdminStaffPanel();
 
+      
       } catch (err) {
-        status.textContent = 'Gagal: ' + (err.message || 'Terjadi kesalahan.');
+        let detail = err.message || 'Terjadi kesalahan.';
+
+        if (err.context) {
+          try {
+            const response = await err.context.clone().json();
+            detail += ' | Detail: ' + JSON.stringify(response);
+          } catch {
+            try {
+              detail += ' | Detail: ' + await err.context.clone().text();
+            } catch {}
+          }
+        }
+
+        console.error('APPROVE STAFF ERROR:', err);
+        status.textContent = 'Gagal: ' + detail;
+
         approve.disabled = false;
         reject.disabled = false;
       }
+
     }
 
     approve.addEventListener('click', () => decide('approved'));
