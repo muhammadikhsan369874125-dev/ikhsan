@@ -19,6 +19,15 @@ const message = document.getElementById('authMessage');
 const submit = document.getElementById('authSubmit');
 
 let currentProfile = null;
+window.NAGA_PROFILE_PATCH = (changes) => {
+  if (currentProfile && changes) {
+    Object.assign(currentProfile, changes);
+  }
+
+  if (window.NAGA_SESSION && changes) {
+    Object.assign(window.NAGA_SESSION, changes);
+  }
+};
 
 function createProfileScreen() {
   if (document.getElementById('profileScreen')) return;
