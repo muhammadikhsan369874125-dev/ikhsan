@@ -1,0 +1,26 @@
+name: Deploy Naga Swalayan Supabase
+
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - 'supabase/functions/approve-staff-/**'
+      - '.github/workflows/deploy-supabase.yml'
+    branches:
+      - feature/profile-screen-v2.6-3
+
+permissions:
+  contents: read
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Deploy approve-staff
+        run: npx supabase@latest functions deploy approve-staff- --project-ref "$SUPABASE_PROJECT_REF" --use-api
+        env:
+          SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
+          SUPABASE_PROJECT_REF: ${{ secrets.SUPABASE_PROJECT_REF }}
