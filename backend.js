@@ -12,6 +12,7 @@ const supabase = createClient(SUPABASE_URL, SUPABASE_ANON_KEY, {
     detectSessionInUrl: true
   }
 });
+window.NAGA_SUPABASE = supabase;
 
 const form = document.getElementById('authCard');
 const message = document.getElementById('authMessage');
