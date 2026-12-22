@@ -704,20 +704,20 @@
     const pinBox = screen.querySelector('#changePinBox');
     if (pinBox) {
       pinBox.querySelectorAll('input').forEach((input) => {
-        input.maxLength = 4;
-        input.minLength = 4;
-        input.pattern = '[0-9]{4}';
-        input.placeholder = '4 digit PIN';
+        input.maxLength = 6;
+        input.minLength = 6;
+        input.pattern = '[0-9]{6}';
+        input.placeholder = '6 digit PIN';
       });
       const p = pinBox.querySelector('p');
-      if (p) p.textContent = 'Gunakan PIN baru sebanyak 4 angka.';
+      if (p) p.textContent = 'Gunakan PIN baru sebanyak 6 angka.';
       const labels = pinBox.querySelectorAll('label');
       labels.forEach((label) => {
         if (label.textContent.includes('Ulangi')) label.textContent = 'Ulangi PIN baru';
       });
     }
     const pin = $('profilePin');
-    if (pin) pin.textContent = '••••';
+    if (pin) pin.textContent = '••••••';
 
     const back = screen.querySelector('button');
     if (back && back.textContent.includes('Kembali')) {
@@ -736,11 +736,11 @@
   document.addEventListener('DOMContentLoaded', () => {
     const pin = $('loginPin');
     if (pin) {
-      pin.maxLength = 4;
-      pin.minLength = 4;
-      pin.pattern = '[0-9]{4}';
-      pin.placeholder = 'Masukkan PIN 4 digit';
-      pin.parentElement?.querySelector('label[for="loginPin"]')?.replaceChildren('PIN 4 digit');
+      pin.maxLength = 6;
+      pin.minLength = 6;
+      pin.pattern = '[0-9]{6}';
+      pin.placeholder = 'Masukkan PIN 6 digit';
+      pin.parentElement?.querySelector('label[for="loginPin"]')?.replaceChildren('PIN 6 digit');
     }
     const screen = $('profileScreen');
     if (screen) enhanceProfile(screen);
@@ -749,12 +749,12 @@
 
   const loginPin = $('loginPin');
   if (loginPin) {
-    loginPin.maxLength = 4;
-    loginPin.minLength = 4;
-    loginPin.pattern = '[0-9]{4}';
-    loginPin.placeholder = 'Masukkan PIN 4 digit';
+    loginPin.maxLength = 6;
+    loginPin.minLength = 6;
+    loginPin.pattern = '[0-9]{6}';
+    loginPin.placeholder = 'Masukkan PIN 6 digit';
     const label = loginPin.parentElement?.querySelector('label[for="loginPin"]');
-    if (label) label.textContent = 'PIN 4 digit';
+    if (label) label.textContent = 'PIN 6 digit';
   }
   renderAll();
 })();
