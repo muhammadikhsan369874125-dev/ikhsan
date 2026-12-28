@@ -94,6 +94,33 @@ jobs:
 
           npx cap add android
 
+          # Replace the default Capacitor launcher/splash identity with the Naga brand.
+          sudo apt-get update
+          sudo apt-get install -y librsvg2-bin
+          mkdir -p android/app/src/main/res/drawable-nodpi
+          rsvg-convert -w 512 -h 512 assets/naga-swalayan-app-icon.svg \
+            -o android/app/src/main/res/drawable-nodpi/naga_launcher.png
+          python - <<'PYICON'
+          from pathlib import Path
+          import re
+          manifest = Path("android/app/src/main/AndroidManifest.xml")
+          xml = manifest.read_text()
+          match = re.search(r"<application\\b[^>]*>", xml, flags=re.S)
+          if not match:
+              raise SystemExit("Android application manifest tag not found.")
+          tag = match.group(0)
+          for attribute in ("icon", "roundIcon"):
+              pattern = rf'android:{attribute}="[^"]*"'
+              value = f'android:{attribute}="@drawable/naga_launcher"'
+              if re.search(pattern, tag):
+                  tag = re.sub(pattern, value, tag, count=1)
+              else:
+                  tag = tag[:-1] + " " + value + ">"
+          xml = xml[:match.start()] + tag + xml[match.end():]
+          manifest.write_text(xml)
+          print("Naga Swalayan launcher icon configured.")
+          PYICON
+
           # Inject the same signing identity into debug and release variants.
           python - <<'PYSIGN'
           from pathlib import Path
