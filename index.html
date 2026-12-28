@@ -35,15 +35,15 @@ body:not(.authenticated) .topbar,body:not(.authenticated) main{display:none!impo
   
 function normalizeCategory(value, title = '', description = '') {
   const raw = String(value || '').normalize('NFKC').trim();
-  const key = raw.toLocaleLowerCase('id-ID').replace(/[\\s._-]+/g, '');
+  const key = raw.toLocaleLowerCase('id-ID').replace(/[\s._-]+/g, '');
   const source = (String(title) + ' ' + String(description)).toLocaleLowerCase('id-ID');
   if (key.includes('telur') || key === 'egg' || key === 'eggs' || source.includes('telur') || source.includes('egg')) return 'Telur';
-  if (key.includes('sosis') || key.includes('bakso') || /\\b(kimbo|vigo|sb)\\b/i.test(source) || source.includes('sausage')) return 'Sosis / Bakso';
-  if (key.includes('frozen') || key.includes('beku') || /\\b(cedea|seafoodking)\\b/i.test(source)) return 'Frozen Food';
-  if (key.includes('keju') || key.includes('cheese') || /\\barla\\b/i.test(source)) return 'Keju';
+  if (key.includes('sosis') || key.includes('bakso') || /\b(kimbo|vigo|sb)\b/i.test(source) || source.includes('sausage')) return 'Sosis / Bakso';
+  if (key.includes('frozen') || key.includes('beku') || /\b(cedea|seafoodking)\b/i.test(source)) return 'Frozen Food';
+  if (key.includes('keju') || key.includes('cheese') || /\barla\b/i.test(source)) return 'Keju';
   if (key.includes('butter') || key.includes('mentega')) return 'Butter';
   if (key.includes('yogurt') || key.includes('yoghurt')) return 'Yogurt';
-  if (key.includes('susu') || key.includes('milk') || /\\bmilk life\\b/i.test(source)) return 'Susu';
+  if (key.includes('susu') || key.includes('milk') || /\bmilk life\b/i.test(source)) return 'Susu';
   return '';
 }
 
@@ -250,7 +250,7 @@ function dateISO(value) {
 }
 
 function getCategory(title, description) {
-  const match = String(description || '').match(/Kategori\\s*:\\s*([^\\n\\r]+)/i);
+  const match = String(description || '').match(/Kategori\s*:\s*([^\n\r]+)/i);
   return normalizeCategory(match ? match[1] : '', title, description);
 }
 
