@@ -740,8 +740,6 @@
       $('productForm').reset();
       $('productFormTitle').textContent = 'Tambah barang';
       renderAll();
-      window.NagaNotifications?.schedule(readItems(), { requestPermission: false })
-        .catch((error) => console.warn('Gagal memperbarui pengingat', error));
     } catch (error) {
       message.textContent = error.message || 'Data gagal disimpan.';
     } finally {
