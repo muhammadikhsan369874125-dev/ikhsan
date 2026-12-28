@@ -479,7 +479,7 @@ card.appendChild(adminStaffButton);
 
       try {
         const { data, error } =
-          await supabase.functions.invoke('change-pin', {
+          await supabase.functions.invoke('change-pin-', {
             body: {
               current_pin: currentPin,
               new_pin: newPin
@@ -862,6 +862,12 @@ form?.addEventListener('submit', async (event) => {
 
   const pin =
     document.getElementById('loginPin').value;
+
+  if (!/^\\d{6}$/.test(pin)) {
+    message.textContent = 'PIN harus tepat 6 angka.';
+    document.getElementById('loginPin').focus();
+    return;
+  }
 
   submit.disabled = true;
   submit.textContent = 'Memeriksa...';
