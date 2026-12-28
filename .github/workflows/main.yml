@@ -2,6 +2,9 @@ name: Build Naga Swalayan APK
 
 # Keep manual-only until the owner has added the four permanent signing secrets.
 on:
+  push:
+    branches:
+      - fix/shared-calendar-realtime-v2.6
   workflow_dispatch:
 
 permissions:
