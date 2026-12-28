@@ -41,7 +41,6 @@ jobs:
         env:
           NAGA_KEYSTORE_BASE64: ${{ secrets.NAGA_KEYSTORE_BASE64 }}
           NAGA_KEYSTORE_PASSWORD: ${{ secrets.NAGA_KEYSTORE_PASSWORD }}
-          NAGA_KEY_ALIAS: ${{ secrets.NAGA_KEY_ALIAS }}
           NAGA_KEY_PASSWORD: ${{ secrets.NAGA_KEY_PASSWORD }}
         run: |
           set -euo pipefail
