@@ -29,6 +29,7 @@ async function readCalendarEvents() {
 }
 
 const LOCAL_CALENDAR_MAP_KEY = 'naga-local-calendar-map-v1';
+const LOCAL_CALENDAR_SYNC_ENABLED_KEY = 'naga-local-calendar-sync-enabled-v1';
 
 function readLocalCalendarMap() {
   try {
@@ -114,7 +115,8 @@ async function syncSharedEventsToDeviceCalendar(items) {
   // Serial writes keep native CalendarContract work lightweight and reliable.
   for (const entry of entries.slice(0, 200)) {
     const previous = mapping[entry.key];
-    if (previous?.id && previous.date === entry.date && previous.calendarId === calendarId) {
+    const signature = [entry.date, entry.title, entry.description].join('|');
+    if (previous?.id && previous.signature === signature && previous.calendarId === calendarId) {
       skipped++;
       continue;
     }
@@ -137,6 +139,7 @@ async function syncSharedEventsToDeviceCalendar(items) {
     mapping[entry.key] = {
       id: result.id,
       date: entry.date,
+      signature,
       calendarId
     };
     writeLocalCalendarMap(mapping);
@@ -153,6 +156,7 @@ async function syncSharedEventsToDeviceCalendar(items) {
     delete mapping[key];
   }
   writeLocalCalendarMap(mapping);
+  localStorage.setItem(LOCAL_CALENDAR_SYNC_ENABLED_KEY, '1');
 
   return { created, updated, removed, skipped, limitReached: entries.length > 200 };
 }
@@ -361,5 +365,10 @@ window.addEventListener('naga:shared-calendar', event => {
   sharedScheduleSignature = signature;
   scheduleProductNotifications(items, { requestPermission: false })
     .catch(error => console.warn('Gagal memperbarui notifikasi kalender bersama:', error));
+
+  if (localStorage.getItem(LOCAL_CALENDAR_SYNC_ENABLED_KEY) === '1') {
+    syncSharedEventsToDeviceCalendar(items)
+      .catch(error => console.warn('Gagal memperbarui kalender perangkat:', error));
+  }
 });
  
