@@ -1,13 +1,8 @@
 name: Build Naga Swalayan APK
 
+# Keep manual-only until the owner has added the four permanent signing secrets.
 on:
   workflow_dispatch:
-  push:
-    branches:
-      - main
-      - fix/android15-local-notifications-v2.5.1
-      - feature/profile-screen-v2.6-3
-      - fix/shared-calendar-realtime-v2.6
 
 permissions:
   contents: read
