@@ -516,6 +516,133 @@
   parent.insertBefore(update, insertionPoint);
   document.body.append(nav);
 
+  // Asisten Naga: panduan fitur interaktif berbasis pengetahuan aplikasi.
+  const assistantStyle = make('style');
+  assistantStyle.id = 'naga-assistant-style';
+  assistantStyle.textContent = `
+    .assistant-fab{position:fixed;right:14px;bottom:calc(101px + env(safe-area-inset-bottom,0px));z-index:130;border:0;border-radius:999px;padding:11px 15px;background:linear-gradient(135deg,#1d4ed8,#2563eb);color:#fff;font:750 12px system-ui;box-shadow:0 8px 24px #1d4ed855;cursor:pointer}
+    .assistant-panel{position:fixed;right:12px;bottom:calc(158px + env(safe-area-inset-bottom,0px));z-index:140;width:min(430px,calc(100vw - 24px));max-height:min(68vh,650px);overflow:auto;background:var(--white);color:var(--ink);border:1px solid var(--line);border-radius:20px;box-shadow:0 18px 60px #02061755;padding:16px}
+    .assistant-panel[hidden],.assistant-fab[hidden]{display:none!important}
+    .assistant-head{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:9px}
+    .assistant-head strong{font-size:16px;color:var(--navy)}
+    .assistant-subtitle{font-size:11px;color:var(--muted);margin:0 0 12px;line-height:1.5}
+    .assistant-close{width:34px;height:34px;border:1px solid var(--line);background:transparent;color:var(--ink);border-radius:10px;font-size:18px}
+    .assistant-search{width:100%;padding:11px 12px;border:1px solid var(--line);border-radius:12px;background:var(--bg);color:var(--ink);font:13px system-ui;margin-bottom:10px}
+    .assistant-choices{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+    .assistant-choice{text-align:left;border:1px solid var(--line);border-radius:13px;background:var(--bg);color:var(--ink);padding:11px;min-height:74px}
+    .assistant-choice strong{display:block;font-size:12px;color:var(--navy);margin-bottom:4px}
+    .assistant-choice span{display:block;font-size:10px;color:var(--muted);line-height:1.4}
+    .assistant-answer{border:1px solid var(--line);border-radius:14px;padding:13px;background:var(--bg);margin-top:10px}
+    .assistant-answer h3{margin:0 0 7px;color:var(--navy);font-size:15px}
+    .assistant-answer p{font-size:12px;line-height:1.55;color:var(--ink);margin:6px 0}
+    .assistant-answer ol{padding-left:20px;margin:8px 0}
+    .assistant-answer li{font-size:12px;line-height:1.55;margin:5px 0;color:var(--ink)}
+    .assistant-answer .assistant-actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
+    .assistant-note{font-size:10px;line-height:1.45;color:var(--muted);margin:12px 1px 0}
+    @media(max-width:420px){.assistant-panel{right:8px;bottom:calc(150px + env(safe-area-inset-bottom,0px));width:calc(100vw - 16px);padding:13px}.assistant-fab{right:12px;bottom:calc(98px + env(safe-area-inset-bottom,0px))}}
+  `;
+  document.head.append(assistantStyle);
+
+  const assistantTopics = [
+    {id:'home',title:'Melihat daftar produk',desc:'Cari produk, filter kategori, dan pantau tanggal tindakan.',question:'Bagaimana cara melihat produk yang perlu ditangani?',tab:'home',button:'Buka Beranda',steps:['Pilih tab Beranda pada navigasi bawah.','Gunakan kotak pencarian untuk mencari nama, merek, atau varian produk.','Gunakan filter kategori dan status untuk mempersempit daftar.','Periksa tanggal tindakan dan tanggal expired pada baris produk.']},
+    {id:'handled',title:'Menandai sudah ditangani',desc:'Catat siapa yang menangani dan waktu konfirmasinya.',question:'Bagaimana cara mengubah Perlu tindakan menjadi Sudah ditangani?',tab:'home',button:'Buka daftar produk',steps:['Buka Beranda dan temukan produk yang akan ditangani.','Pastikan tindakan fisik pada produk sudah benar-benar selesai.','Tekan label status pada baris produk.','Tunggu pesan berhasil. Nama akun dan waktu konfirmasi akan dicatat pada kalender bersama.'],note:'Jika penyimpanan gagal, periksa pesan pada bagian pemberitahuan. Jangan menekan berulang kali.'},
+    {id:'activity',title:'Kegiatan & riwayat',desc:'Lihat agenda tindakan serta catatan penanganan.',question:'Di mana saya melihat kegiatan dan riwayat staf?',tab:'activity',button:'Buka Kegiatan',steps:['Pilih tab Kegiatan.','Bagian Agenda produk menampilkan jadwal tindakan.','Bagian Riwayat kegiatan menampilkan catatan penanganan yang tercatat.','Periksa nama pengguna dan waktu yang menyertai catatan.']},
+    {id:'info',title:'Info & kategori produk',desc:'Lihat jumlah produk per kategori dan panduan operasional.',question:'Bagaimana cara melihat jumlah produk per kategori?',tab:'info',button:'Buka Info Produk',steps:['Pilih tab Info Produk.','Lihat kartu kategori untuk mengetahui jumlah produk pada setiap kategori.','Gulir ke Panduan operasional untuk melihat aturan penanganan.','Gulir ke Daftar produk terpantau untuk melihat rincian produk.']},
+    {id:'update',title:'Tambah atau ubah produk',desc:'Kelola data barang melalui formulir admin.',question:'Bagaimana cara menambahkan produk baru?',tab:'update',button:'Buka Update Barang',steps:['Pilih tab Update Barang.','Admin mengisi nama barang, kategori, tanggal tindakan, dan tanggal expired.','Tambahkan catatan merek atau varian bila diperlukan.','Tekan Simpan barang dan pastikan pesan penyimpanan berhasil.'],note:'Hak tambah dan ubah produk dibatasi untuk Admin. Data yang berasal dari kalender bersama dikelola melalui sinkronisasi.'},
+    {id:'calendar',title:'Sinkronisasi kalender',desc:'Tarik agenda kalender dan bagikan data terpusat.',question:'Bagaimana cara menyinkronkan data kalender?',tab:'home',button:'Buka Beranda',steps:['Masuk dengan akun Admin.','Di Beranda, buka panel Perbarui Data Calendar.','Pastikan izin membaca kalender Android telah diberikan.','Tekan Perbarui Data Calendar dan tunggu hasil sinkronisasi.','Setelah data masuk ke server bersama, perangkat staf dapat memuat daftar yang sama.'],note:'Setiap pengguna tetap perlu menghubungkan kalender Google dan memberi izin kalender pada perangkatnya. Sinkronisasi akun Google individual tidak otomatis terjadi hanya karena data tampil di aplikasi.'},
+    {id:'notifications',title:'Notifikasi pengingat',desc:'Aktifkan izin dan jadwalkan pengingat di perangkat.',question:'Bagaimana mengaktifkan notifikasi expired?',tab:'update',button:'Buka pengaturan aplikasi',steps:['Buka tab Update Barang dan cari panel Sinkronisasi kalender.','Tekan Aktifkan notifikasi pada perangkat ini.','Izinkan notifikasi ketika Android meminta izin.','Pastikan izin notifikasi dan alarm aplikasi tidak dibatasi oleh penghemat baterai.','Ulangi aktivasi pada setiap perangkat staf.'],note:'Pengingat lokal dijadwalkan pada perangkat masing-masing. Notifikasi push serentak saat aplikasi tertutup memerlukan layanan push server yang terpisah.'},
+    {id:'profile',title:'Profil, akun & tema',desc:'Periksa akun, ubah nama, PIN, dan tema tampilan.',question:'Bagaimana cara mengubah profil atau tema aplikasi?',tab:'profile',button:'Buka Profil',steps:['Pilih tab Profil di navigasi bawah.','Untuk mengganti nama, gunakan bagian Edit Profil lalu Simpan profil.','Untuk PIN, gunakan bagian Ganti PIN dan ikuti verifikasi.','Untuk tema, tekan ikon matahari atau bulan pada bagian atas aplikasi.','Tema yang dipilih disimpan pada perangkat tersebut.']},
+    {id:'staff',title:'Akun & hak akses staf',desc:'Pahami perbedaan peran Admin dan Staf.',question:'Apa perbedaan akses Admin dan Staf?',tab:'profile',button:'Buka Profil',steps:['Admin dapat mengelola sinkronisasi kalender dan data produk.','Staf dapat melihat agenda bersama serta mencatat penanganan sesuai izin.','Setiap konfirmasi harus memakai akun masing-masing agar nama petugas tercatat.','Jangan membagikan PIN atau menggunakan akun staf lain.']}
+  ];
+
+  const assistantFab = make('button','assistant-fab','✦ Asisten Naga');
+  assistantFab.id = 'nagaAssistantButton';
+  assistantFab.type = 'button';
+  assistantFab.setAttribute('aria-expanded','false');
+  const assistantPanel = make('section','assistant-panel');
+  assistantPanel.id = 'nagaAssistantPanel';
+  assistantPanel.hidden = true;
+  assistantPanel.setAttribute('aria-label','Asisten Naga - panduan fitur');
+
+  const assistantHead = make('div','assistant-head');
+  const assistantTitle = make('strong','','✦ Asisten Naga');
+  const assistantClose = make('button','assistant-close','×');
+  assistantClose.type = 'button';
+  assistantClose.setAttribute('aria-label','Tutup Asisten Naga');
+  assistantHead.append(assistantTitle,assistantClose);
+
+  const assistantSubtitle = make('p','assistant-subtitle','Pilih pertanyaan di bawah. Saya akan menjelaskan fungsi dan langkahnya, lalu membuka halaman yang berkaitan.');
+  const assistantSearch = make('input','assistant-search');
+  assistantSearch.type = 'search';
+  assistantSearch.placeholder = 'Cari bantuan, misalnya notifikasi atau produk…';
+  assistantSearch.setAttribute('aria-label','Cari panduan aplikasi');
+  const assistantChoices = make('div','assistant-choices');
+  const assistantAnswer = make('div');
+  assistantAnswer.id = 'nagaAssistantAnswer';
+  assistantPanel.append(assistantHead,assistantSubtitle,assistantSearch,assistantChoices,assistantAnswer);
+  document.body.append(assistantFab,assistantPanel);
+
+  function showAssistantAnswer(topic) {
+    assistantAnswer.replaceChildren();
+    const card = make('div','assistant-answer');
+    card.append(make('h3','',topic.title),make('p','',topic.question));
+    card.append(make('p','',topic.desc));
+    const steps = make('ol');
+    topic.steps.forEach(step => steps.append(make('li','',step)));
+    card.append(steps);
+    if (topic.note) card.append(make('p','assistant-note',topic.note));
+    const actions = make('div','assistant-actions');
+    const open = make('button','btn primary',topic.button);
+    open.type = 'button';
+    open.addEventListener('click',() => {
+      if (typeof window.NAGA_SWITCH_TAB === 'function') window.NAGA_SWITCH_TAB(topic.tab);
+      assistantPanel.hidden = true;
+      assistantFab.setAttribute('aria-expanded','false');
+    });
+    const back = make('button','btn secondary','Pilih pertanyaan lain');
+    back.type = 'button';
+    back.addEventListener('click',() => {
+      assistantAnswer.replaceChildren();
+      assistantSearch.focus();
+    });
+    actions.append(open,back);
+    card.append(actions);
+    assistantAnswer.append(card);
+  }
+
+  function renderAssistantChoices(query='') {
+    assistantChoices.replaceChildren();
+    const q = query.trim().toLocaleLowerCase('id-ID');
+    const matches = assistantTopics.filter(topic =>
+      !q || [topic.title,topic.desc,topic.question,topic.id,...topic.steps].join(' ').toLocaleLowerCase('id-ID').includes(q)
+    );
+    if (!matches.length) {
+      assistantChoices.append(make('p','assistant-note','Belum menemukan panduan yang cocok. Coba kata “produk”, “kalender”, “status”, “notifikasi”, atau “profil”.'));
+      return;
+    }
+    matches.forEach(topic => {
+      const choice = make('button','assistant-choice');
+      choice.type = 'button';
+      choice.append(make('strong','',topic.question),make('span','',topic.desc));
+      choice.addEventListener('click',() => showAssistantAnswer(topic));
+      assistantChoices.append(choice);
+    });
+  }
+  renderAssistantChoices();
+  assistantSearch.addEventListener('input',() => {
+    assistantAnswer.replaceChildren();
+    renderAssistantChoices(assistantSearch.value);
+  });
+  assistantFab.addEventListener('click',() => {
+    assistantPanel.hidden = !assistantPanel.hidden;
+    assistantFab.setAttribute('aria-expanded',String(!assistantPanel.hidden));
+    if (!assistantPanel.hidden) assistantSearch.focus();
+  });
+  assistantClose.addEventListener('click',() => {
+    assistantPanel.hidden = true;
+    assistantFab.setAttribute('aria-expanded','false');
+  });
+
   function switchTab(key) {
     // Every app tab is an authenticated view; restoring this class prevents a hidden main screen.
     document.body.classList.add('authenticated');
