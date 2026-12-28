@@ -125,17 +125,41 @@ function persist(){
       imported
     }));
   }catch(_){
-    $('notice').textContent='Penyimpanan lokal tidak tersedia. Data tidak dapat disimpan.';
-  }
-}
-
-  function csv(){const esc=v=>'"'+String(v??'').replaceAll('"','""')+'"';const rows=[['Produk','Kategori','Tanggal tindakan','Tanggal expired','Status','Link Google Calendar'],...data.map(x=>[x.title,x.category,x.actionDate,x.expiryDate,x.done?'Sudah ditangani':'Belum ditangani',x.url])];const blob=new Blob(['\ufeff'+rows.map(r=>r.map(esc).join(',')).join('\r\n')],{type:'text/csv;charset=utf-8'});download(blob,'naga-expired.csv');}
-  function download(blob,name){const u=URL.createObjectURL(blob);const a=document.createElement('a');a.href=u;a.download=name;document.body.appendChild(a);a.click();a.remove();URL.revokeObjectURL(u);}
-  $('search').addEventListener('input',render);['category','statusFilter','sort'].forEach(id=>$(id).addEventListener('change',render));$('resetBtn').addEventListener('click',()=>{$('search').value='';$('category').value='';$('statusFilter').value='';$('sort').value='action';render();});
-  $('rows').addEventListener('click',e=>{const row=e.target.closest('tr');if(!row||e.target.closest('a'))return;});
-  $('exportBtn').addEventListener('click',csv);
-  $('downloadSeed').addEventListener('click',()=>download(new Blob([JSON.stringify({source:'Google Calendar snapshot',snapshotDate:'2026-12-07',events:data.map(({done,...x})=>x)},null,2)],{type:'application/json'}),'naga-expired-data.json'));
-  $('importFile').addEventListener('change',async e=>{const f=e.target.files&&e.target.files[0];if(!f)return;if(f.size>2000000){$('notice').textContent='File terlalu besar (maksimal 2 MB).';return;}try{const parsed=JSON.parse(await f.text());if(!parsed||!Array.isArray(parsed.events)||parsed.events.length>2000)throw new Error('Format data tidak sesuai.');const clean=parsed.events.filter(x=>x&&typeof x.title==='string'&&typeof x.expiryDate==='string').map((x,i)=>({id:String(x.id||'import-'+i),title:x.title.slice(0,300),category:normalizeCategory(x.category),actionDate:/^\d{4}-\d{2}-\d{2}$/.test(x.actionDate||'')?x.actionDate:'',expiryDate:x.expiryDate,description:String(x.description||'').slice(0,1000),url:/^https:\/\/www\.google\.com\/calendar\//.test(x.url||'')?x.url:'' ,done:false}));if(!clean.length)throw new Error('Tidak ada baris data yang valid.');data=clean;persist();if(window.NAGA_SESSION?.role==='admin'&&window.NAGA_SYNC_CALENDAR){await window.NAGA_SYNC_CALENDAR(data);}$('notice').textContent=`Berhasil memuat ${clean.length} data dan menyinkronkan kalender bersama.`;render();if(window.NagaNotifications){window.NagaNotifications.schedule(data,{requestPermission:false}).catch(error=>console.warn('Gagal memperbarui pengingat:',error));}}catch(err){$('notice').textContent='Impor gagal: '+String(err.message||'file tidak valid');}e.target.value='';});
+    $('importFile').addEventListener('change',async e=>{
+      const f=e.target.files&&e.target.files[0];
+      if(!f)return;
+      if(f.size>2000000){$('notice').textContent='File terlalu besar (maksimal 2 MB).';return;}
+      try{
+        const parsed=JSON.parse(await f.text());
+        if(!parsed||!Array.isArray(parsed.events)||parsed.events.length>2000)throw new Error('Format data tidak sesuai.');
+        const clean=parsed.events
+          .filter(x=>x&&typeof x.title==='string'&&typeof x.expiryDate==='string')
+          .filter(x=>!/^Naga Swalayan · Expired Management/i.test(String(x.description||''))&&!/^(Tindakan Produk|Expired Produk) ·/i.test(x.title))
+          .map((x,i)=>({
+            id:String(x.id||'import-'+i),
+            title:x.title.slice(0,300),
+            category:normalizeCategory(x.category,x.title,x.description),
+            actionDate:/^\\d{4}-\\d{2}-\\d{2}$/.test(x.actionDate||'')?x.actionDate:'',
+            expiryDate:/^\\d{4}-\\d{2}-\\d{2}$/.test(x.expiryDate||'')?x.expiryDate:'',
+            description:String(x.description||'').slice(0,1000),
+            url:/^https:\\/\\/www\\.google\\.com\\/calendar\\//.test(x.url||'')?x.url:'',
+            done:false
+          }))
+          .filter(x=>x.category&&/(expired|penarikan|promo|cek exp|alert)/i.test(x.title)&&x.expiryDate);
+        if(!clean.length)throw new Error('Tidak ada agenda produk berkategori yang valid.');
+        const unique=new Map();
+        clean.forEach(item=>unique.set([item.title.toLocaleLowerCase('id-ID'),item.category,item.actionDate,item.expiryDate].join('|'),item));
+        data=[...unique.values()];
+        persist();
+        if(window.NAGA_SESSION?.role==='admin'&&window.NAGA_SYNC_CALENDAR)await window.NAGA_SYNC_CALENDAR(data);
+        $('notice').textContent=`Berhasil memuat ${data.length} produk berkategori dan menyinkronkannya ke kalender bersama.`;
+        render();
+        if(window.NagaNotifications)window.NagaNotifications.schedule(data,{requestPermission:false}).catch(error=>console.warn('Gagal memperbarui pengingat:',error));
+      }catch(err){
+        $('notice').textContent='Impor gagal: '+String(err.message||'file tidak valid');
+      }
+      e.target.value='';
+    });
     $('refreshCalendarBtn').addEventListener('click', async () => {
     const btn = $('refreshCalendarBtn');
 
