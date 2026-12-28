@@ -28,7 +28,136 @@ async function readCalendarEvents() {
   }));
 }
 
-window.NagaCalendar = { readCalendarEvents };
+const LOCAL_CALENDAR_MAP_KEY = 'naga-local-calendar-map-v1';
+
+function readLocalCalendarMap() {
+  try {
+    const value = JSON.parse(localStorage.getItem(LOCAL_CALENDAR_MAP_KEY) || '{}');
+    return value && typeof value === 'object' && !Array.isArray(value) ? value : {};
+  } catch {
+    return {};
+  }
+}
+
+function writeLocalCalendarMap(value) {
+  localStorage.setItem(LOCAL_CALENDAR_MAP_KEY, JSON.stringify(value));
+}
+
+function nativeDateAtEight(dateOnly) {
+  const date = localDateAtEight(dateOnly);
+  return date ? date.getTime() : null;
+}
+
+async function syncSharedEventsToDeviceCalendar(items) {
+  if (!Array.isArray(items)) throw new Error('Data kalender bersama tidak valid.');
+  if (!items.length) return { created: 0, updated: 0, removed: 0, skipped: 0 };
+
+  const permission = await CapacitorCalendar.requestFullCalendarAccess();
+  if (permission.result !== 'granted') {
+    throw new Error('Izin kalender perangkat tidak diberikan.');
+  }
+
+  let calendarId = null;
+  try {
+    const defaultCalendar = await CapacitorCalendar.getDefaultCalendar();
+    calendarId = defaultCalendar.result?.id || null;
+  } catch {}
+  if (!calendarId) {
+    const available = await CapacitorCalendar.listCalendars();
+    const calendars = available.result || [];
+    const googleCalendar = calendars.find(calendar =>
+      /google/i.test(calendar.accountName || '') ||
+      /gmail\.com/i.test(calendar.ownerAccount || '')
+    );
+    calendarId = googleCalendar?.id || calendars.find(calendar => calendar.visible !== false)?.id || calendars[0]?.id || null;
+  }
+  if (!calendarId) throw new Error('Tidak ditemukan kalender perangkat yang dapat digunakan.');
+
+  const mapping = readLocalCalendarMap();
+  const wanted = new Set();
+  let created = 0;
+  let updated = 0;
+  let removed = 0;
+  let skipped = 0;
+
+  const entries = [];
+  for (const item of items) {
+    if (!item || !item.id) continue;
+    const title = String(item.title || 'Produk tanpa nama').slice(0, 180);
+    for (const kind of ['action', 'expiry']) {
+      const date = kind === 'action' ? item.actionDate : item.expiryDate;
+      const startDate = nativeDateAtEight(date);
+      if (!startDate) continue;
+      const key = String(item.id) + ':' + kind;
+      wanted.add(key);
+      entries.push({
+        key,
+        date,
+        title: kind === 'action'
+          ? 'Tindakan Produk · ' + title
+          : 'Expired Produk · ' + title,
+        description: [
+          'Naga Swalayan · Expired Management',
+          'Produk: ' + title,
+          'Kategori: ' + String(item.category || 'Lainnya'),
+          'Status: ' + (item.done ? 'Sudah ditangani' : 'Belum ditangani'),
+          'Kode agenda: ' + String(item.id)
+        ].join('\n'),
+        startDate
+      });
+    }
+  }
+
+  // Serial writes keep native CalendarContract work lightweight and reliable.
+  for (const entry of entries.slice(0, 200)) {
+    const previous = mapping[entry.key];
+    if (previous?.id && previous.date === entry.date && previous.calendarId === calendarId) {
+      skipped++;
+      continue;
+    }
+    if (previous?.id) {
+      try {
+        await CapacitorCalendar.deleteEvent({ id: previous.id });
+        removed++;
+      } catch {}
+    }
+    const result = await CapacitorCalendar.createEvent({
+      title: entry.title,
+      description: entry.description,
+      location: 'Naga Swalayan',
+      calendarId,
+      startDate: entry.startDate,
+      endDate: entry.startDate + 30 * 60 * 1000,
+      isAllDay: false,
+      alerts: []
+    });
+    mapping[entry.key] = {
+      id: result.id,
+      date: entry.date,
+      calendarId
+    };
+    writeLocalCalendarMap(mapping);
+    created++;
+    if (previous?.id) updated++;
+  }
+
+  for (const key of Object.keys(mapping)) {
+    if (wanted.has(key)) continue;
+    try {
+      await CapacitorCalendar.deleteEvent({ id: mapping[key].id });
+      removed++;
+    } catch {}
+    delete mapping[key];
+  }
+  writeLocalCalendarMap(mapping);
+
+  return { created, updated, removed, skipped, limitReached: entries.length > 200 };
+}
+
+window.NagaCalendar = {
+  readCalendarEvents,
+  syncSharedEvents: syncSharedEventsToDeviceCalendar
+};
 window.NAGA_CALENDAR_SCRIPT_LOADED = true;
 
 function localDateAtEight(dateOnly) {
@@ -215,4 +344,19 @@ window.NagaNotifications = {
   schedule: scheduleProductNotifications,
   test: sendTestNotification
 };
+
+// Every authenticated device receives the same shared schedule and prepares its own local alerts.
+let sharedScheduleSignature = '';
+window.addEventListener('naga:shared-calendar', event => {
+  const items = event.detail?.items;
+  if (!Array.isArray(items)) return;
+  const signature = items
+    .map(item => [item.id, item.actionDate, item.expiryDate, item.done ? '1' : '0'].join('|'))
+    .sort()
+    .join('~');
+  if (signature === sharedScheduleSignature) return;
+  sharedScheduleSignature = signature;
+  scheduleProductNotifications(items, { requestPermission: false })
+    .catch(error => console.warn('Gagal memperbarui notifikasi kalender bersama:', error));
+});
  
