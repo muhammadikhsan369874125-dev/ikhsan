@@ -48,9 +48,10 @@ jobs:
           # Android text editors may copy a trailing CR/LF with file contents.
           NAGA_KEYSTORE_BASE64="$(printf '%s' "$NAGA_KEYSTORE_BASE64" | tr -d '\r\n ')"
           NAGA_KEYSTORE_PASSWORD="$(printf '%s' "$NAGA_KEYSTORE_PASSWORD" | tr -d '\r\n')"
-          NAGA_KEY_ALIAS="$(printf '%s' "$NAGA_KEY_ALIAS" | tr -d '\r\n')"
+          # Alias is fixed by the generated keystore; avoid clipboard/secret-field typos.
+          NAGA_KEY_ALIAS="naga-swalayan-upload"
           NAGA_KEY_PASSWORD="$(printf '%s' "$NAGA_KEY_PASSWORD" | tr -d '\r\n')"
-          if [[ -z "$NAGA_KEYSTORE_BASE64" || -z "$NAGA_KEYSTORE_PASSWORD" || -z "$NAGA_KEY_ALIAS" || -z "$NAGA_KEY_PASSWORD" ]]; then
+          if [[ -z "$NAGA_KEYSTORE_BASE64" || -z "$NAGA_KEYSTORE_PASSWORD" || -z "$NAGA_KEY_PASSWORD" ]]; then
             echo "::error::Signing secrets are missing. Add NAGA_KEYSTORE_BASE64, NAGA_KEYSTORE_PASSWORD, NAGA_KEY_ALIAS and NAGA_KEY_PASSWORD in GitHub repository Settings > Secrets and variables > Actions."
             exit 1
           fi
