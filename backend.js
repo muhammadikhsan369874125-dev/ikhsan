@@ -404,8 +404,12 @@ card.appendChild(adminStaffButton);
   });
 
   backButton.addEventListener('click', () => {
-    screen.hidden = true;
-    document.body.classList.add('authenticated');
+    if (typeof window.NAGA_SWITCH_TAB === 'function') {
+      window.NAGA_SWITCH_TAB('home');
+    } else {
+      screen.hidden = true;
+      document.body.classList.add('authenticated');
+    }
   });
 
   screen.append(title, description, card, backButton);
