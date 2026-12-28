@@ -201,6 +201,14 @@ async function saveSharedProduct(item) {
   if (!id || !title) throw new Error('ID dan nama produk wajib tersedia.');
   const actionDate = item.actionDate || '';
   const expiryDate = item.expiryDate || '';
+  const category = normalizeProductCategory(item.category, title, item.description);
+  if (!category) throw new Error('Pilih kategori produk yang tersedia.');
+  if (!/^\\d{4}-\\d{2}-\\d{2}$/.test(expiryDate)) {
+    throw new Error('Tanggal expired wajib diisi dengan format yang valid.');
+  }
+  if (actionDate && !/^\\d{4}-\\d{2}-\\d{2}$/.test(actionDate)) {
+    throw new Error('Tanggal tindakan tidak valid.');
+  }
   const { error } = await supabase.from('calendar_events').upsert({
     external_id: id,
     title: title.slice(0, 300),
@@ -208,7 +216,7 @@ async function saveSharedProduct(item) {
     ends_at: dateToIso(expiryDate),
     synced_at: new Date().toISOString(),
     payload: {
-      category: normalizeProductCategory(item.category, title, item.description),
+      category,
       actionDate,
       expiryDate,
       description: String(item.description || '').slice(0, 1000),
