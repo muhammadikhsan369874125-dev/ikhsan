@@ -30,7 +30,7 @@
 
   function normalizeCategory(value) {
     const raw = String(value || 'Lainnya').normalize('NFKC').trim();
-    const key = raw.toLocaleLowerCase('id-ID').replace(/[\\s._-]+/g, '');
+    const key = raw.toLocaleLowerCase('id-ID').replace(/[\s._-]+/g, '');
     if (!key || key === 'lainnya' || key === 'other') return 'Lainnya';
     if (key.includes('telur') || key === 'egg' || key === 'eggs') return 'Telur';
     if (key.includes('sosis') || key.includes('bakso')) return 'Sosis / Bakso';
@@ -39,7 +39,7 @@
     if (key.includes('butter') || key.includes('mentega')) return 'Butter';
     if (key.includes('yogurt') || key.includes('yoghurt')) return 'Yogurt';
     if (key.includes('susu') || key.includes('milk')) return 'Susu';
-    return raw.replace(/\\s+/g, ' ');
+    return raw.replace(/\s+/g, ' ');
   }
 
   const THEME_KEY = 'naga-theme-v1';
