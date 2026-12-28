@@ -369,6 +369,17 @@ import { validateProductFormPayload } from './product-validation.mjs';
     body[data-theme="dark"] td,body[data-theme="dark"] .history-row,body[data-theme="dark"] .agenda-row,body[data-theme="dark"] .product-info-row,body[data-theme="dark"] .edit-product-row{color:var(--ink)!important;border-color:var(--line)!important}
     body[data-theme="dark"] td:first-child,body[data-theme="dark"] .module-card h2,body[data-theme="dark"] .module-heading h1,body[data-theme="dark"] #profileScreen h2,body[data-theme="dark"] #profileScreen h3{color:var(--navy)!important}
     body[data-theme="dark"] input,body[data-theme="dark"] select,body[data-theme="dark"] textarea,body[data-theme="dark"] #authCard{background:#0f1726!important;color:var(--ink)!important;border-color:#39465d!important}
+    body[data-theme="dark"] #logoutButton{
+      background:#253149!important;color:#e7edff!important;
+      border:1px solid #566b8a!important;border-radius:8px!important;
+      font-weight:700!important;box-shadow:0 2px 8px #0003!important
+    }
+    body[data-theme="dark"] #logoutButton:hover{
+      background:#354965!important;border-color:#8ba5d8!important
+    }
+    body[data-theme="dark"] #logoutButton:focus-visible{
+      outline:3px solid #91b4ff!important;outline-offset:3px
+    }
     body[data-theme="dark"] .calendar-link,body[data-theme="dark"] .text-btn,body[data-theme="dark"] .calendar-open{color:#a9bdff!important}
     body[data-theme="dark"] .btn.secondary,body[data-theme="dark"] .status-pill{background:#253149!important;color:#e7edff!important;border-color:#39465d!important}
     body[data-theme="dark"] .btn.primary{
