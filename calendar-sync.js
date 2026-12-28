@@ -1,8 +1,8 @@
 import { CapacitorCalendar } from '@capgo/capacitor-calendar';
 import { LocalNotifications } from '@capacitor/local-notifications';
 
-const CHANNEL_ID = 'naga-alerts-v251';
-const OWNED_IDS_KEY = 'naga-notification-ids-v251';
+const CHANNEL_ID = 'naga-alerts-v261';
+const OWNED_IDS_KEY = 'naga-notification-ids-v261';
 const MAX_FUTURE_NOTIFICATIONS = 450;
 const HORIZON_DAYS = 730;
 
@@ -190,6 +190,36 @@ function localDateAtEight(dateOnly) {
   return date;
 }
 
+function promoReminderDate(item) {
+  const expiry = localDateAtEight(item?.expiryDate);
+  if (!expiry) return null;
+  const category = String(item.category || '').toLocaleLowerCase('id-ID');
+  const name = String(item.title || '').toLocaleLowerCase('id-ID');
+  let days = null;
+  let months = null;
+
+  if (category.includes('keju') || category.includes('cheese')) months = 1;
+  else if (category.includes('frozen') || category.includes('beku')) months = 3;
+  else if ((category.includes('telur') || category.includes('egg')) &&
+      /fiesta|so\\s*good/i.test(name)) days = 16;
+  else if ((category.includes('sosis') || category.includes('bakso')) &&
+      /single|pcs|satuan/i.test(name)) days = 7;
+
+  if (months !== null) {
+    const targetDay = expiry.getDate();
+    const reminder = new Date(expiry.getFullYear(), expiry.getMonth() - months, 1, 8, 0, 0, 0);
+    const lastDay = new Date(reminder.getFullYear(), reminder.getMonth() + 1, 0).getDate();
+    reminder.setDate(Math.min(targetDay, lastDay));
+    return reminder;
+  }
+  if (days !== null) {
+    const reminder = new Date(expiry);
+    reminder.setDate(reminder.getDate() - days);
+    return reminder;
+  }
+  return null;
+}
+
 function stableNotificationId(itemId, kind) {
   const source = `${String(itemId)}:${kind}`;
   let hash = 2166136261;
@@ -271,8 +301,19 @@ async function scheduleProductNotifications(items, options = {}) {
       }
     ];
 
+    const promoAt = promoReminderDate(item);
+    if (promoAt) {
+      entries.push({
+        kind: 'promo',
+        date: item.expiryDate,
+        at: promoAt,
+        notificationTitle: 'Waktunya Ajukan Promo Produk',
+        body: `${title} — batas pengajuan promo sebelum expired ${item.expiryDate}.`
+      });
+    }
+
     for (const entry of entries) {
-      const at = localDateAtEight(entry.date);
+      const at = entry.at || localDateAtEight(entry.date);
       if (!at || at.getTime() <= now || at.getTime() > horizon) continue;
 
       desired.push({
