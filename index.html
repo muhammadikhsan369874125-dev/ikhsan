@@ -56,7 +56,36 @@ window.addEventListener('naga:shared-calendar', event => {
   categories.forEach(c=>{const o=document.createElement('option');o.value=c;o.textContent=c;$('category').appendChild(o);});
   function stats(){const today=new Date();today.setHours(0,0,0,0);$('totalCount').textContent=data.length;$('doneCount').textContent=data.filter(x=>x.done).length;$('actionCount').textContent=data.filter(x=>!x.done&&x.actionDate&&dayDiff(x.actionDate)<=0).length;$('soonCount').textContent=data.filter(x=>{const d=dayDiff(x.expiryDate);return d!==null&&d>=0&&d<=30}).length;}
   function status(x){if(x.done)return ['Sudah ditangani','done'];const a=dayDiff(x.actionDate),e=dayDiff(x.expiryDate);if(a!==null&&a<=0)return ['Perlu tindakan','due'];if(e!==null&&e<0)return ['Lewat expired','due'];return ['Terjadwal','later'];}
-  function render(){stats();let list=data.filter(x=>{const q=$('search').value.trim().toLocaleLowerCase('id');const text=(x.title+' '+x.category+' '+x.description).toLocaleLowerCase('id');return (!q||text.includes(q))&&(!$('category').value||x.category===$('category').value)&&(!$('statusFilter').value||($('statusFilter').value==='done'?x.done:!x.done));});const sort=$('sort').value;list.sort((a,b)=>{const av=sort==='name'?a.title:sort==='expiry'?(a.expiryDate||'9999'): (a.actionDate||a.expiryDate||'9999');const bv=sort==='name'?b.title:sort==='expiry'?(b.expiryDate||'9999'):(b.actionDate||b.expiryDate||'9999');return av.localeCompare(bv,'id');});const body=$('rows');body.replaceChildren();list.forEach(x=>{const tr=document.createElement('tr');const name=document.createElement('td');name.textContent=x.title;const desc=document.createElement('span');desc.className='subline';desc.textContent=x.description||'';name.appendChild(desc);const cat=document.createElement('td');cat.textContent=x.category||'Lainnya';const act=document.createElement('td');act.className='date';act.textContent=x.actionDate?dateFmt(x.actionDate):'—';const exp=document.createElement('td');exp.className='date';exp.textContent=dateFmt(x.expiryDate);const st=document.createElement('td');const tag=document.createElement('button');tag.type='button';const [label,cls]=status(x);tag.className='tag '+cls;tag.textContent=label;tag.title='Ketuk untuk mengubah status penanganan';tag.setAttribute('aria-label','Ubah status '+x.title);tag.addEventListener('click',()=>{x.done=!x.done;persist();render();if(window.NagaNotifications){window.NagaNotifications.schedule(data,{requestPermission:false}).catch(error=>console.warn('Gagal memperbarui pengingat:',error));}$('notice').textContent='Status penanganan diperbarui dan disimpan di perangkat ini.';});st.appendChild(tag);const cal=document.createElement('td');if(x.url){const a=document.createElement('a');a.className='calendar-open';a.href=x.url;a.target='_blank';a.rel='noopener noreferrer';a.textContent='Buka ↗';cal.appendChild(a);}else cal.textContent='—';tr.append(name,cat,act,exp,st,cal);body.appendChild(tr);});$('empty').hidden=list.length!==0;$('showing').textContent=`Menampilkan ${list.length} dari ${data.length} produk`;}
+  function render(){stats();let list=data.filter(x=>{const q=$('search').value.trim().toLocaleLowerCase('id');const text=(x.title+' '+x.category+' '+x.description).toLocaleLowerCase('id');return (!q||text.includes(q))&&(!$('category').value||x.category===$('category').value)&&(!$('statusFilter').value||($('statusFilter').value==='done'?x.done:!x.done));});const sort=$('sort').value;list.sort((a,b)=>{const av=sort==='name'?a.title:sort==='expiry'?(a.expiryDate||'9999'): (a.actionDate||a.expiryDate||'9999');const bv=sort==='name'?b.title:sort==='expiry'?(b.expiryDate||'9999'):(b.actionDate||b.expiryDate||'9999');return av.localeCompare(bv,'id');});const body=$('rows');body.replaceChildren();list.forEach(x=>{const tr=document.createElement('tr');const name=document.createElement('td');name.textContent=x.title;const desc=document.createElement('span');desc.className='subline';desc.textContent=x.description||'';name.appendChild(desc);const cat=document.createElement('td');cat.textContent=x.category||'Lainnya';const act=document.createElement('td');act.className='date';act.textContent=x.actionDate?dateFmt(x.actionDate):'—';const exp=document.createElement('td');exp.className='date';exp.textContent=dateFmt(x.expiryDate);const st=document.createElement('td');const tag=document.createElement('button');tag.type='button';const [label,cls]=status(x);tag.className='tag '+cls;tag.textContent=label;tag.title='Ketuk untuk mengubah status penanganan';tag.setAttribute('aria-label','Ubah status '+x.title);tag.addEventListener('click',async()=>{
+  if (window.NAGA_REMOTE_ITEMS_READY) {
+    if (x.done) return;
+    tag.disabled=true;
+    try {
+      await window.NAGA_MARK_HANDLED(x);
+      $('notice').textContent='Penanganan tersimpan di server dan akan terlihat oleh seluruh staf.';
+    } catch(error) {
+      tag.disabled=false;
+      $('notice').textContent='Gagal menyimpan penanganan: '+(error.message||error);
+    }
+    return;
+  }
+  x.done=!x.done;persist();render();
+  if(window.NagaNotifications){window.NagaNotifications.schedule(data,{requestPermission:false}).catch(error=>console.warn('Gagal memperbarui pengingat:',error));}
+  $('notice').textContent='Status penanganan diperbarui dan disimpan di perangkat ini.';
+});
+if (x.done) {
+  tag.disabled=true;
+  tag.title=x.handlerName
+    ? 'Ditangani oleh '+x.handlerName+' pada '+new Date(x.confirmedAt).toLocaleString('id-ID')
+    : 'Sudah ditangani';
+  if (x.handlerName) {
+    const meta=document.createElement('span');
+    meta.className='subline';
+    meta.textContent='Oleh '+x.handlerName+' · '+new Date(x.confirmedAt).toLocaleString('id-ID');
+    name.appendChild(meta);
+  }
+}
+st.appendChild(tag);const cal=document.createElement('td');if(x.url){const a=document.createElement('a');a.className='calendar-open';a.href=x.url;a.target='_blank';a.rel='noopener noreferrer';a.textContent='Buka ↗';cal.appendChild(a);}else cal.textContent='—';tr.append(name,cat,act,exp,st,cal);body.appendChild(tr);});$('empty').hidden=list.length!==0;$('showing').textContent=`Menampilkan ${list.length} dari ${data.length} produk`;}
   
 function persist(){
   try{
