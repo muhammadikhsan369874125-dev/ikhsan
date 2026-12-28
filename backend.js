@@ -27,15 +27,15 @@ function dateToIso(value) {
 
 function normalizeProductCategory(value, title = '', description = '') {
   const raw = String(value || '').normalize('NFKC').trim();
-  const key = raw.toLocaleLowerCase('id-ID').replace(/[\\s._-]+/g, '');
+  const key = raw.toLocaleLowerCase('id-ID').replace(/[\s._-]+/g, '');
   const source = (String(title) + ' ' + String(description)).toLocaleLowerCase('id-ID');
   if (key.includes('telur') || key === 'egg' || key === 'eggs' || source.includes('telur') || source.includes('egg')) return 'Telur';
-  if (key.includes('sosis') || key.includes('bakso') || /\\b(kimbo|vigo|sb)\\b/i.test(source) || source.includes('sausage')) return 'Sosis / Bakso';
-  if (key.includes('frozen') || key.includes('beku') || /\\b(cedea|seafoodking)\\b/i.test(source)) return 'Frozen Food';
-  if (key.includes('keju') || key.includes('cheese') || /\\barla\\b/i.test(source)) return 'Keju';
+  if (key.includes('sosis') || key.includes('bakso') || /\b(kimbo|vigo|sb)\b/i.test(source) || source.includes('sausage')) return 'Sosis / Bakso';
+  if (key.includes('frozen') || key.includes('beku') || /\b(cedea|seafoodking)\b/i.test(source)) return 'Frozen Food';
+  if (key.includes('keju') || key.includes('cheese') || /\barla\b/i.test(source)) return 'Keju';
   if (key.includes('butter') || key.includes('mentega')) return 'Butter';
   if (key.includes('yogurt') || key.includes('yoghurt')) return 'Yogurt';
-  if (key.includes('susu') || key.includes('milk') || /\\bmilk life\\b/i.test(source)) return 'Susu';
+  if (key.includes('susu') || key.includes('milk') || /\bmilk life\b/i.test(source)) return 'Susu';
   return '';
 }
 
@@ -102,7 +102,7 @@ async function loadSharedCalendar() {
     const actionDate = payload.actionDate || (row.starts_at || '').slice(0, 10);
     const expiryDate = payload.expiryDate || (row.ends_at || '').slice(0, 10);
     const fingerprint = [
-      String(row.title || '').toLocaleLowerCase('id-ID').replace(/^(penarikan|promo|cek expired|exp|alert)[^:—-]*[:—-]\\s*/i, '').replace(/\\s+/g, ' ').trim(),
+      String(row.title || '').toLocaleLowerCase('id-ID').replace(/^(penarikan|promo|cek expired|exp|alert)[^:—-]*[:—-]\s*/i, '').replace(/\s+/g, ' ').trim(),
       category, actionDate, expiryDate
     ].join('|');
     const record = handledByEvent.get(String(row.id));
