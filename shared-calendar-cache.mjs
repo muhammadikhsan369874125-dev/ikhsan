@@ -10,7 +10,9 @@ export function readSharedCalendarCache(storage) {
     const items = parsed.items.filter(item =>
       item &&
       typeof item.id === 'string' &&
-      typeof item.title === 'string'
+      item.id.trim().length > 0 &&
+      typeof item.title === 'string' &&
+      item.title.trim().length > 0
     );
 
     return {
@@ -27,10 +29,18 @@ export function writeSharedCalendarCache(storage, items, savedAt = new Date().to
     return false;
   }
 
+  const safeItems = items.filter(item =>
+    item &&
+    typeof item.id === 'string' &&
+    item.id.trim().length > 0 &&
+    typeof item.title === 'string' &&
+    item.title.trim().length > 0
+  );
+
   try {
     storage.setItem(SHARED_CALENDAR_CACHE_KEY, JSON.stringify({
       savedAt,
-      items
+      items: safeItems
     }));
     return true;
   } catch {
