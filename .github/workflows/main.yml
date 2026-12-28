@@ -186,7 +186,7 @@ jobs:
           APKSIGNER="$ANDROID_HOME/build-tools/36.0.0/apksigner"
           "$APKSIGNER" verify --verbose "$APK"
           ACTUAL=$("$APKSIGNER" verify --print-certs "$APK" | awk -F': ' '/Signer #1 certificate SHA-256 digest/ {print toupper($2)}' | tr -d ':')
-          EXPECTED="733CB56F98FB4A3E933C93E633590857EBA496A4A8E2AFDE8F35DC126EF91BF8"
+          EXPECTED="841880AFD13D34974CD0EAAC15110DF82BD8A8FBDAF99F198D03B90D32A9F4C3"
           echo "APK certificate SHA-256: $ACTUAL"
           if [[ "$ACTUAL" != "$EXPECTED" ]]; then
             echo "::error::APK certificate does not match the permanent Naga Swalayan signing key."
