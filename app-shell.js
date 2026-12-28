@@ -60,6 +60,15 @@
   try { savedTheme = localStorage.getItem(THEME_KEY) || 'light'; } catch {}
   applyTheme(savedTheme, false);
 
+  function reportAppError(error) {
+    const message = error?.message || String(error || 'Kesalahan tidak diketahui');
+    const notice = document.getElementById('notice');
+    if (notice) notice.textContent = 'Terjadi kendala aplikasi. Muat ulang aplikasi. Detail: ' + message.slice(0, 180);
+    console.error('NAGA APP RUNTIME ERROR:', error);
+  }
+  window.addEventListener('error', event => reportAppError(event.error || event.message));
+  window.addEventListener('unhandledrejection', event => reportAppError(event.reason));
+
   function readStore() {
     try {
       return JSON.parse(localStorage.getItem(STORAGE_KEY) || '{}') || {};
@@ -690,6 +699,11 @@
   }
 
   function renderAll() {
+    const canManageProducts = window.NAGA_SESSION?.role === 'admin';
+    const productFormCard = $('productForm')?.closest('.module-card');
+    const productEditPanel = $('editableProductList')?.closest('.module-card');
+    if (productFormCard) productFormCard.hidden = !canManageProducts;
+    if (productEditPanel) productEditPanel.hidden = !canManageProducts;
     renderActivity();
     renderInfo();
     renderUpdateList();
