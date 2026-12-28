@@ -483,7 +483,7 @@
     <input type="hidden" id="productRecordId">
     <div class="form-grid">
       <div class="form-field full"><label for="productName">Nama barang</label><input id="productName" maxlength="180" required placeholder="Contoh: Sosis Fiesta"></div>
-      <div class="form-field"><label for="productCategory">Kategori</label><select id="productCategory"><option>Keju</option><option>Sosis/Bakso</option><option>Frozen Food</option><option>Telur</option><option>Lainnya</option></select></div>
+      <div class="form-field"><label for="productCategory">Kategori</label><select id="productCategory" required><option value="Keju">Keju</option><option value="Butter">Butter</option><option value="Sosis / Bakso">Sosis / Bakso</option><option value="Frozen Food">Frozen Food</option><option value="Telur">Telur</option><option value="Susu">Susu</option><option value="Yogurt">Yogurt</option></select></div>
       <div class="form-field"><label for="productActionDate">Tanggal tindakan</label><input id="productActionDate" type="date"></div>
       <div class="form-field"><label for="productExpiryDate">Tanggal expired</label><input id="productExpiryDate" type="date" required></div>
       <div class="form-field full"><label for="productNotes">Catatan</label><textarea id="productNotes" maxlength="500" placeholder="Merek, varian, supplier, atau catatan penanganan"></textarea></div>
