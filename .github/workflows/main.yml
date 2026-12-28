@@ -1,7 +1,5 @@
-
 name: Build Naga Swalayan APK
 
-# Rebuild on the shared-calendar integration branch after every source update.
 on:
   workflow_dispatch:
   push:
@@ -17,7 +15,6 @@ permissions:
 jobs:
   build:
     runs-on: ubuntu-latest
-
     steps:
       - name: Ambil kode aplikasi
         uses: actions/checkout@v4
@@ -42,8 +39,32 @@ jobs:
           yes | "$SDKMANAGER" --licenses
           "$SDKMANAGER" "platforms;android-36" "build-tools;36.0.0" "platform-tools"
 
+      - name: Siapkan signing key permanen
+        env:
+          NAGA_KEYSTORE_BASE64: ${{ secrets.NAGA_KEYSTORE_BASE64 }}
+          NAGA_KEYSTORE_PASSWORD: ${{ secrets.NAGA_KEYSTORE_PASSWORD }}
+          NAGA_KEY_ALIAS: ${{ secrets.NAGA_KEY_ALIAS }}
+          NAGA_KEY_PASSWORD: ${{ secrets.NAGA_KEY_PASSWORD }}
+        run: |
+          set -euo pipefail
+          if [[ -z "$NAGA_KEYSTORE_BASE64" || -z "$NAGA_KEYSTORE_PASSWORD" || -z "$NAGA_KEY_ALIAS" || -z "$NAGA_KEY_PASSWORD" ]]; then
+            echo "::error::Signing secrets are missing. Add NAGA_KEYSTORE_BASE64, NAGA_KEYSTORE_PASSWORD, NAGA_KEY_ALIAS and NAGA_KEY_PASSWORD in GitHub repository Settings > Secrets and variables > Actions."
+            exit 1
+          fi
+          KEYSTORE_PATH="$RUNNER_TEMP/naga-swalayan-upload.jks"
+          printf '%s' "$NAGA_KEYSTORE_BASE64" | base64 --decode > "$KEYSTORE_PATH"
+          test -s "$KEYSTORE_PATH"
+          keytool -list -keystore "$KEYSTORE_PATH" -storepass "$NAGA_KEYSTORE_PASSWORD" -alias "$NAGA_KEY_ALIAS" >/dev/null
+          {
+            echo "NAGA_KEYSTORE_PATH=$KEYSTORE_PATH"
+            echo "NAGA_KEYSTORE_PASSWORD=$NAGA_KEYSTORE_PASSWORD"
+            echo "NAGA_KEY_ALIAS=$NAGA_KEY_ALIAS"
+            echo "NAGA_KEY_PASSWORD=$NAGA_KEY_PASSWORD"
+          } >> "$GITHUB_ENV"
+
       - name: Siapkan proyek Capacitor
         run: |
+          set -euo pipefail
           mkdir -p www
           find . -maxdepth 1 -mindepth 1 \
             ! -name '.git' \
@@ -70,6 +91,53 @@ jobs:
 
           npx cap add android
 
+          # Inject the same signing identity into debug and release variants.
+          python - <<'PYSIGN'
+          from pathlib import Path
+          import re
+
+          gradle = Path("android/app/build.gradle")
+          source = gradle.read_text()
+          if "nagaStable" in source:
+              raise SystemExit("Stable signing config already exists; refusing duplicate injection.")
+
+          default_config = re.search(r"(?m)^(\s*)defaultConfig\s*\{", source)
+          if not default_config:
+              raise SystemExit("Could not find defaultConfig in generated app/build.gradle.")
+          indent = default_config.group(1)
+          signing = (
+              f"{indent}signingConfigs {{\n"
+              f"{indent}    nagaStable {{\n"
+              f'{indent}        storeFile file(System.getenv("NAGA_KEYSTORE_PATH"))\n'
+              f'{indent}        storePassword System.getenv("NAGA_KEYSTORE_PASSWORD")\n'
+              f'{indent}        keyAlias System.getenv("NAGA_KEY_ALIAS")\n'
+              f'{indent}        keyPassword System.getenv("NAGA_KEY_PASSWORD")\n'
+              f"{indent}    }}\n"
+              f"{indent}}}\n\n"
+          )
+          source = source[:default_config.start()] + signing + source[default_config.start():]
+
+          build_types = re.search(r"(?m)^(\s*)buildTypes\s*\{", source)
+          if not build_types:
+              raise SystemExit("Could not find buildTypes in generated app/build.gradle.")
+          bt_indent = build_types.group(1)
+          debug = (
+              f"\n{bt_indent}    debug {{\n"
+              f"{bt_indent}        signingConfig signingConfigs.nagaStable\n"
+              f"{bt_indent}    }}\n"
+          )
+          source = source[:build_types.end()] + debug + source[build_types.end():]
+
+          release_scope_start = build_types.end() + len(debug)
+          release = re.search(r"(?m)^(\s*)release\s*\{", source[release_scope_start:])
+          if not release:
+              raise SystemExit("Could not find release build type in generated app/build.gradle.")
+          release_start = release_scope_start + release.end()
+          source = source[:release_start] + f"\n{release.group(1)}    signingConfig signingConfigs.nagaStable" + source[release_start:]
+          gradle.write_text(source)
+          print("Stable signing config injected for debug and release.")
+          PYSIGN
+
           # Runtime permissions needed by Android 13+ notifications and Android 12+ exact alarms.
           python - <<'PYMANIFEST'
           from pathlib import Path
@@ -91,20 +159,48 @@ jobs:
           npx cap sync android
           test -s android/app/src/main/assets/public/calendar-sync.js
 
-      - name: Set Versi Aplikasi 2.5.1
+      - name: Set versi otomatis
+        env:
+          BUILD_NUMBER: ${{ github.run_number }}
         run: |
-          sed -i 's/versionCode [0-9]\+/versionCode 251/' android/app/build.gradle
-          sed -i 's/versionName "[^"]*"/versionName "2.5.1"/' android/app/build.gradle
+          set -euo pipefail
+          VERSION_CODE=$((2600000 + BUILD_NUMBER))
+          VERSION_NAME="2.6.$BUILD_NUMBER"
+          sed -i -E "s/versionCode [0-9]+/versionCode $VERSION_CODE/" android/app/build.gradle
+          sed -i -E "s/versionName \"[^\"]*\"/versionName \"$VERSION_NAME\"/" android/app/build.gradle
+          echo "APK_VERSION=$VERSION_NAME" >> "$GITHUB_ENV"
+          grep -E 'versionCode|versionName' android/app/build.gradle
 
-      - name: Build APK
+      - name: Build APK release
+        env:
+          NAGA_KEYSTORE_PATH: ${{ runner.temp }}/naga-swalayan-upload.jks
+          NAGA_KEYSTORE_PASSWORD: ${{ secrets.NAGA_KEYSTORE_PASSWORD }}
+          NAGA_KEY_ALIAS: ${{ secrets.NAGA_KEY_ALIAS }}
+          NAGA_KEY_PASSWORD: ${{ secrets.NAGA_KEY_PASSWORD }}
         run: |
+          set -euo pipefail
           cd android
           chmod +x gradlew
-          ./gradlew --no-daemon assembleDebug
+          ./gradlew --no-daemon assembleRelease
+
+      - name: Verifikasi tanda tangan APK
+        run: |
+          set -euo pipefail
+          APK="android/app/build/outputs/apk/release/app-release.apk"
+          test -s "$APK"
+          APKSIGNER="$ANDROID_HOME/build-tools/36.0.0/apksigner"
+          "$APKSIGNER" verify --verbose "$APK"
+          ACTUAL=$("$APKSIGNER" verify --print-certs "$APK" | awk -F': ' '/Signer #1 certificate SHA-256 digest/ {print toupper($2)}' | tr -d ':')
+          EXPECTED="733CB56F98FB4A3E933C93E633590857EBA496A4A8E2AFDE8F35DC126EF91BF8"
+          echo "APK certificate SHA-256: $ACTUAL"
+          if [[ "$ACTUAL" != "$EXPECTED" ]]; then
+            echo "::error::APK certificate does not match the permanent Naga Swalayan signing key."
+            exit 1
+          fi
 
       - name: Simpan APK
         uses: actions/upload-artifact@v4
         with:
-          name: NagaSwalayan-APK-v2.5.1
-          path: android/app/build/outputs/apk/debug/app-debug.apk
+          name: NagaSwalayan-APK-${{ env.APK_VERSION }}
+          path: android/app/build/outputs/apk/release/app-release.apk
           if-no-files-found: error
