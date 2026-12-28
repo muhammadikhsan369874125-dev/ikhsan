@@ -1,3 +1,5 @@
+import { validateProductFormPayload } from './product-validation.mjs';
+
 (() => {
   'use strict';
 
@@ -166,21 +168,16 @@
   window.addEventListener('naga:shared-calendar', () => renderAll());
 
   async function addProduct(payload) {
+    const fields = validateProductFormPayload(payload);
+    fields.category = normalizeCategory(fields.category);
     const list = readItems();
     const item = {
       id: 'manual-' + Date.now() + '-' + Math.random().toString(36).slice(2, 7),
-      title: String(payload.title || '').trim().slice(0, 180),
-      category: normalizeCategory(payload.category),
-      actionDate: payload.actionDate || '',
-      expiryDate: payload.expiryDate || '',
-      description: String(payload.description || '').slice(0, 500),
+      ...fields,
       url: '',
       done: false,
       source: 'Dibuat melalui aplikasi'
     };
-    if (!item.title || !item.expiryDate) {
-      throw new Error('Nama barang dan tanggal expired wajib diisi.');
-    }
     if (window.NAGA_REMOTE_ITEMS_READY) {
       if (typeof window.NAGA_SAVE_PRODUCT !== 'function') {
         throw new Error('Layanan penyimpanan bersama belum siap.');
@@ -194,20 +191,15 @@
   }
 
   async function updateLocalProduct(id, payload) {
+    const fields = validateProductFormPayload(payload);
+    fields.category = normalizeCategory(fields.category);
     const list = readItems();
     const item = list.find((entry) => String(entry.id) === String(id));
     if (!item) throw new Error('Barang tidak ditemukan.');
     const updated = {
       ...item,
-      title: String(payload.title || '').trim().slice(0, 180),
-      category: normalizeCategory(payload.category),
-      actionDate: payload.actionDate || '',
-      expiryDate: payload.expiryDate || '',
-      description: String(payload.description || '').slice(0, 500)
+      ...fields
     };
-    if (!updated.title || !updated.expiryDate) {
-      throw new Error('Nama barang dan tanggal expired wajib diisi.');
-    }
     if (window.NAGA_REMOTE_ITEMS_READY) {
       if (typeof window.NAGA_SAVE_PRODUCT !== 'function') {
         throw new Error('Layanan penyimpanan bersama belum siap.');
@@ -379,6 +371,22 @@
     body[data-theme="dark"] input,body[data-theme="dark"] select,body[data-theme="dark"] textarea,body[data-theme="dark"] #authCard{background:#0f1726!important;color:var(--ink)!important;border-color:#39465d!important}
     body[data-theme="dark"] .calendar-link,body[data-theme="dark"] .text-btn,body[data-theme="dark"] .calendar-open{color:#a9bdff!important}
     body[data-theme="dark"] .btn.secondary,body[data-theme="dark"] .status-pill{background:#253149!important;color:#e7edff!important;border-color:#39465d!important}
+    body[data-theme="dark"] .btn.primary{
+      background:#2858d8!important;color:#fff!important;border:1px solid #6f91ff!important;
+      box-shadow:0 3px 12px #0006!important
+    }
+    body[data-theme="dark"] .btn.primary:disabled{
+      background:#354965!important;color:#e9effb!important;border-color:#566b8a!important;
+      opacity:1!important;cursor:not-allowed!important;box-shadow:none!important
+    }
+    body[data-theme="dark"] .btn.primary:focus-visible{
+      outline:3px solid #91b4ff!important;outline-offset:3px
+    }
+    .form-message{min-height:18px;margin:10px 0 0;font-size:12px;line-height:1.45}
+    .form-message[data-state="success"]{color:#167348}
+    .form-message[data-state="error"]{color:#b42318}
+    body[data-theme="dark"] .form-message[data-state="success"]{color:#8de0b4}
+    body[data-theme="dark"] .form-message[data-state="error"]{color:#ff9c9c}
     body[data-theme="dark"] #authScreen{background:#0b1220!important}
     body[data-theme="dark"] #authCard h1{color:#e7edff!important}
     body[data-theme="dark"] .status-pill.is-done,body[data-theme="dark"] .tag.done{background:#123b2d!important;color:#8ce0b5!important}
@@ -488,7 +496,7 @@
       <div class="form-field"><label for="productExpiryDate">Tanggal expired</label><input id="productExpiryDate" type="date" required></div>
       <div class="form-field full"><label for="productNotes">Catatan</label><textarea id="productNotes" maxlength="500" placeholder="Merek, varian, supplier, atau catatan penanganan"></textarea></div>
     </div>
-    <p id="productFormMessage" class="muted" role="status"></p>
+    <p id="productFormMessage" class="form-message" role="status" aria-live="polite"></p>
     <div class="form-actions">
       <button id="saveProductButton" class="btn primary" type="submit">Simpan barang</button>
       <button id="cancelProductEdit" class="btn secondary" type="button">Batal</button>
@@ -923,16 +931,22 @@
     };
     const button = $('saveProductButton');
     const message = $('productFormMessage');
+    if (button.disabled) return;
+    message.textContent = '';
+    message.dataset.state = '';
     button.disabled = true;
+    button.setAttribute('aria-busy', 'true');
     button.textContent = 'Menyimpan...';
     try {
       if (id) {
         await updateLocalProduct(id, payload);
+        message.dataset.state = 'success';
         message.textContent = window.NAGA_REMOTE_ITEMS_READY
           ? 'Perubahan berhasil disimpan ke kalender bersama.'
           : 'Perubahan barang tersimpan pada perangkat ini.';
       } else {
         await addProduct(payload);
+        message.dataset.state = 'success';
         message.textContent = window.NAGA_REMOTE_ITEMS_READY
           ? 'Barang berhasil ditambahkan dan dibagikan ke seluruh perangkat.'
           : 'Barang berhasil ditambahkan pada perangkat ini.';
@@ -942,9 +956,11 @@
       $('productFormTitle').textContent = 'Tambah barang';
       renderAll();
     } catch (error) {
+      message.dataset.state = 'error';
       message.textContent = error.message || 'Data gagal disimpan.';
     } finally {
       button.disabled = false;
+      button.removeAttribute('aria-busy');
       button.textContent = $('productRecordId').value ? 'Simpan perubahan' : 'Simpan barang';
     }
   });
@@ -955,6 +971,7 @@
     $('productFormTitle').textContent = 'Tambah barang';
     $('saveProductButton').textContent = 'Simpan barang';
     $('productFormMessage').textContent = '';
+    $('productFormMessage').dataset.state = '';
   });
 
   function enhanceProfile(screen) {
