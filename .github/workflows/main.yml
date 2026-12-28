@@ -181,6 +181,7 @@ jobs:
           NAGA_KEYSTORE_PASSWORD: ${{ secrets.NAGA_KEYSTORE_PASSWORD }}
           NAGA_KEY_ALIAS: ${{ secrets.NAGA_KEY_ALIAS }}
           NAGA_KEY_PASSWORD: ${{ secrets.NAGA_KEY_PASSWORD }}
+          NAGA_KEY_ALIAS: naga-swalayan-upload
         run: |
           set -euo pipefail
           cd android
