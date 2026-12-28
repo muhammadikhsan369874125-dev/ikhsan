@@ -45,6 +45,13 @@ const baseIds=new Set(base.map(x=>x.id));
 let data=[...base,...imported.filter(x=>!baseIds.has(x.id))]
   .map(x=>({...x,done:!!savedDone[x.id]}));
 
+window.addEventListener('naga:shared-calendar', event => {
+  const shared = event.detail?.items;
+  if (!Array.isArray(shared)) return;
+  data = shared.map(item => ({ ...item }));
+  render();
+});
+
   const categories=[...new Set(data.map(x=>x.category||'Lainnya'))].sort((a,b)=>a.localeCompare(b,'id'));
   categories.forEach(c=>{const o=document.createElement('option');o.value=c;o.textContent=c;$('category').appendChild(o);});
   function stats(){const today=new Date();today.setHours(0,0,0,0);$('totalCount').textContent=data.length;$('doneCount').textContent=data.filter(x=>x.done).length;$('actionCount').textContent=data.filter(x=>!x.done&&x.actionDate&&dayDiff(x.actionDate)<=0).length;$('soonCount').textContent=data.filter(x=>{const d=dayDiff(x.expiryDate);return d!==null&&d>=0&&d<=30}).length;}
@@ -78,7 +85,7 @@ function persist(){
   $('rows').addEventListener('click',e=>{const row=e.target.closest('tr');if(!row||e.target.closest('a'))return;});
   $('exportBtn').addEventListener('click',csv);
   $('downloadSeed').addEventListener('click',()=>download(new Blob([JSON.stringify({source:'Google Calendar snapshot',snapshotDate:'2026-12-07',events:data.map(({done,...x})=>x)},null,2)],{type:'application/json'}),'naga-expired-data.json'));
-  $('importFile').addEventListener('change',async e=>{const f=e.target.files&&e.target.files[0];if(!f)return;if(f.size>2000000){$('notice').textContent='File terlalu besar (maksimal 2 MB).';return;}try{const parsed=JSON.parse(await f.text());if(!parsed||!Array.isArray(parsed.events)||parsed.events.length>2000)throw new Error('Format data tidak sesuai.');const clean=parsed.events.filter(x=>x&&typeof x.title==='string'&&typeof x.expiryDate==='string').map((x,i)=>({id:String(x.id||'import-'+i),title:x.title.slice(0,300),category:String(x.category||'Lainnya').slice(0,60),actionDate:/^\d{4}-\d{2}-\d{2}$/.test(x.actionDate||'')?x.actionDate:'',expiryDate:x.expiryDate,description:String(x.description||'').slice(0,1000),url:/^https:\/\/www\.google\.com\/calendar\//.test(x.url||'')?x.url:'' ,done:false}));if(!clean.length)throw new Error('Tidak ada baris data yang valid.');data=clean;persist();$('notice').textContent=`Berhasil memuat ${clean.length} data dari file impor. Data lama digantikan pada perangkat ini.`;render();if(window.NagaNotifications){window.NagaNotifications.schedule(data,{requestPermission:false}).catch(error=>console.warn('Gagal memperbarui pengingat:',error));}}catch(err){$('notice').textContent='Impor gagal: '+String(err.message||'file tidak valid');}e.target.value='';});
+  $('importFile').addEventListener('change',async e=>{const f=e.target.files&&e.target.files[0];if(!f)return;if(f.size>2000000){$('notice').textContent='File terlalu besar (maksimal 2 MB).';return;}try{const parsed=JSON.parse(await f.text());if(!parsed||!Array.isArray(parsed.events)||parsed.events.length>2000)throw new Error('Format data tidak sesuai.');const clean=parsed.events.filter(x=>x&&typeof x.title==='string'&&typeof x.expiryDate==='string').map((x,i)=>({id:String(x.id||'import-'+i),title:x.title.slice(0,300),category:String(x.category||'Lainnya').slice(0,60),actionDate:/^\d{4}-\d{2}-\d{2}$/.test(x.actionDate||'')?x.actionDate:'',expiryDate:x.expiryDate,description:String(x.description||'').slice(0,1000),url:/^https:\/\/www\.google\.com\/calendar\//.test(x.url||'')?x.url:'' ,done:false}));if(!clean.length)throw new Error('Tidak ada baris data yang valid.');data=clean;persist();if(window.NAGA_SESSION?.role==='admin'&&window.NAGA_SYNC_CALENDAR){await window.NAGA_SYNC_CALENDAR(data);}$('notice').textContent=`Berhasil memuat ${clean.length} data dan menyinkronkan kalender bersama.`;render();if(window.NagaNotifications){window.NagaNotifications.schedule(data,{requestPermission:false}).catch(error=>console.warn('Gagal memperbarui pengingat:',error));}}catch(err){$('notice').textContent='Impor gagal: '+String(err.message||'file tidak valid');}e.target.value='';});
     $('refreshCalendarBtn').addEventListener('click', async () => {
     const btn = $('refreshCalendarBtn');
 
@@ -216,9 +223,12 @@ productEvents.forEach(event => {
 
 persist();
 render();
+if (window.NAGA_SESSION?.role === 'admin' && window.NAGA_SYNC_CALENDAR) {
+  await window.NAGA_SYNC_CALENDAR(data);
+}
 await window.NagaNotifications.schedule(data);
 $('notice').textContent =
-  `Impor berhasil: ${added} data baru, ${updated} data diperbarui.`;
+  `Impor berhasil: ${added} data baru, ${updated} data diperbarui dan tersinkron ke semua staf.`;
 
 
 
