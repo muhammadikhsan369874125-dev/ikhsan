@@ -90,7 +90,7 @@ window.addEventListener('naga:shared-calendar', event => {
     return;
   }
   x.done=!x.done;persist();render();
-  if(window.NagaNotifications){window.NagaNotifications.schedule(data,{requestPermission:false}).catch(error=>console.warn('Gagal memperbarui pengingat:',error));}
+  
   $('notice').textContent='Status penanganan diperbarui dan disimpan di perangkat ini.';
 });
 if (x.done) {
@@ -275,7 +275,6 @@ render();
 if (window.NAGA_SESSION?.role === 'admin' && window.NAGA_SYNC_CALENDAR) {
   await window.NAGA_SYNC_CALENDAR(data);
 }
-await window.NagaNotifications.schedule(data);
 $('notice').textContent =
   `Impor berhasil: ${added} data baru, ${updated} data diperbarui dan tersinkron ke semua staf.`;
 
@@ -291,19 +290,5 @@ $('notice').textContent =
     }
   });
 
-// Pulihkan pengingat dari data lokal setiap aplikasi dibuka.
-if (window.NagaNotifications && Array.isArray(data)) {
-  window.NagaNotifications.schedule(data, { requestPermission: false })
-    .then(result => {
-      if (result.skipped) {
-        $('notice').textContent = 'Data tersimpan dimuat. Aktifkan izin notifikasi, lalu tekan Perbarui Data Calendar untuk mengaktifkan pengingat.';
-      } else {
-        $('notice').textContent = `Pengingat otomatis dipulihkan: ${result.scheduled} jadwal mendatang.`;
-        if (!result.exact) $('notice').textContent += ' Alarm tepat waktu belum diizinkan; pengiriman dapat sedikit terlambat.';
-        if (result.truncated) $('notice').textContent += ' Sebagian jadwal jauh belum dimasukkan ke antrean perangkat.';
-      }
-    })
-    .catch(error => { $('notice').textContent = 'Pemulihan pengingat gagal: ' + (error.message || error); });
-}
 })();
 </script><script type="module" src="./backend.js"></script></body></html>
