@@ -46,7 +46,8 @@ function isProductCalendarRow(row) {
   if (/^Naga Swalayan · Expired Management/i.test(description)) return false;
   if (/^(Tindakan Produk|Expired Produk) ·/i.test(title)) return false;
   const category = normalizeProductCategory(payload.category, title, description);
-  const hasProductIntent = /(expired|penarikan|promo|cek exp|alert)/i.test(title);
+  const isManualProduct = payload.source === 'naga_app_manual_product';
+  const hasProductIntent = isManualProduct || /(expired|penarikan|promo|cek exp|alert)/i.test(title);
   const hasProductDate = !!(payload.expiryDate || payload.actionDate || row?.starts_at || row?.ends_at);
   return !!category && hasProductIntent && hasProductDate;
 }
@@ -207,10 +208,11 @@ async function saveSharedProduct(item) {
     ends_at: dateToIso(expiryDate),
     synced_at: new Date().toISOString(),
     payload: {
-      category: normalizeProductCategory(item.category),
+      category: normalizeProductCategory(item.category, title, item.description),
       actionDate,
       expiryDate,
       description: String(item.description || '').slice(0, 1000),
+      source: 'naga_app_manual_product',
       url: item.url || ''
     }
   }, { onConflict: 'external_id' });
