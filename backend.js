@@ -766,6 +766,31 @@ const showSession = async (session) => {
         console.warn('Permintaan izin notifikasi gagal:', notificationError);
       }
     }
+
+    // Offer calendar access once per device, then keep its personal calendar in sync via Realtime.
+    const calendarSyncAskKey = 'naga-calendar-sync-first-login-v1';
+    if (
+      window.NagaCalendar?.syncSharedEvents &&
+      !localStorage.getItem(calendarSyncAskKey)
+    ) {
+      localStorage.setItem(calendarSyncAskKey, '1');
+      window.NagaCalendar.syncSharedEvents(window.NAGA_REMOTE_ITEMS || [])
+        .then(result => {
+          const notice = document.getElementById('notice');
+          if (notice) {
+            notice.textContent =
+              `Kalender pribadi tersinkron: ${result.created} agenda baru, ${result.updated} diperbarui. Kalender ini akan mengikuti perubahan data bersama.`;
+          }
+        })
+        .catch(calendarError => {
+          console.info('Sinkronisasi kalender pribadi belum diizinkan; pengguna dapat mencoba lagi dari Update Barang.', calendarError);
+          const notice = document.getElementById('notice');
+          if (notice) {
+            notice.textContent =
+              'Akses kalender pribadi belum diberikan. Buka Update Barang → Hubungkan kalender perangkat ini untuk mencoba lagi.';
+          }
+        });
+    }
   } catch (error) {
     console.error('Gagal memuat kalender bersama:', error);
     message.textContent = 'Login berhasil, tetapi kalender bersama gagal dimuat: ' + error.message;
