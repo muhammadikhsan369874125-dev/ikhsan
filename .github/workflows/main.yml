@@ -178,7 +178,6 @@ jobs:
         env:
           NAGA_KEYSTORE_PATH: ${{ runner.temp }}/naga-swalayan-upload.jks
           NAGA_KEYSTORE_PASSWORD: ${{ secrets.NAGA_KEYSTORE_PASSWORD }}
-          NAGA_KEY_ALIAS: ${{ secrets.NAGA_KEY_ALIAS }}
           NAGA_KEY_PASSWORD: ${{ secrets.NAGA_KEY_PASSWORD }}
           NAGA_KEY_ALIAS: naga-swalayan-upload
         run: |
