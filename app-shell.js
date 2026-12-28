@@ -257,9 +257,9 @@
     .status-pill.is-open{background:#fff1e8;color:#a44a17}
     .empty-state{padding:22px;text-align:center;color:var(--naga-muted);font-size:13px}
     .category-overview{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
-    .category-tile{background:#fff;border:1px solid var(--naga-line);border-radius:14px;padding:14px;display:flex;gap:9px;align-items:center}
+    .category-tile{background:var(--white);border:1px solid var(--naga-line);border-radius:14px;padding:14px;display:flex;gap:9px;align-items:center}
     .category-tile strong{font-size:23px;color:var(--naga-navy)}
-    .category-tile span{font-size:12px;color:#4b5565;font-weight:650}
+    .category-tile span{font-size:12px;color:var(--ink);font-weight:650}
     .form-grid{display:grid;grid-template-columns:1fr 1fr;gap:12px}
     .form-field{display:flex;flex-direction:column;gap:6px}
     .form-field.full{grid-column:1/-1}
