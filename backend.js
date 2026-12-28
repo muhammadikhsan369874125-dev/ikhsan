@@ -863,7 +863,7 @@ form?.addEventListener('submit', async (event) => {
   const pin =
     document.getElementById('loginPin').value;
 
-  if (!/^\\d{6}$/.test(pin)) {
+  if (!/^[0-9]{6}$/.test(pin)) {
     message.textContent = 'PIN harus tepat 6 angka.';
     document.getElementById('loginPin').focus();
     return;
