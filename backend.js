@@ -25,26 +25,50 @@ function dateToIso(value) {
     : value;
 }
 
-function normalizeProductCategory(value) {
-  const raw = String(value || 'Lainnya').normalize('NFKC').trim();
-  const key = raw.toLocaleLowerCase('id-ID').replace(/[\s._-]+/g, '');
-  if (!key || key === 'lainnya' || key === 'other') return 'Lainnya';
-  if (key.includes('telur') || key === 'egg' || key === 'eggs') return 'Telur';
-  if (key.includes('sosis') || key.includes('bakso')) return 'Sosis / Bakso';
-  if (key.includes('frozen') || key.includes('beku')) return 'Frozen Food';
-  if (key.includes('keju') || key.includes('cheese')) return 'Keju';
+function normalizeProductCategory(value, title = '', description = '') {
+  const raw = String(value || '').normalize('NFKC').trim();
+  const key = raw.toLocaleLowerCase('id-ID').replace(/[\\s._-]+/g, '');
+  const source = (String(title) + ' ' + String(description)).toLocaleLowerCase('id-ID');
+  if (key.includes('telur') || key === 'egg' || key === 'eggs' || source.includes('telur') || source.includes('egg')) return 'Telur';
+  if (key.includes('sosis') || key.includes('bakso') || /\\b(kimbo|vigo|sb)\\b/i.test(source) || source.includes('sausage')) return 'Sosis / Bakso';
+  if (key.includes('frozen') || key.includes('beku') || /\\b(cedea|seafoodking)\\b/i.test(source)) return 'Frozen Food';
+  if (key.includes('keju') || key.includes('cheese') || /\\barla\\b/i.test(source)) return 'Keju';
   if (key.includes('butter') || key.includes('mentega')) return 'Butter';
   if (key.includes('yogurt') || key.includes('yoghurt')) return 'Yogurt';
-  if (key.includes('susu') || key.includes('milk')) return 'Susu';
-  return raw.replace(/\s+/g, ' ');
+  if (key.includes('susu') || key.includes('milk') || /\\bmilk life\\b/i.test(source)) return 'Susu';
+  return '';
+}
+
+function isProductCalendarRow(row) {
+  const payload = row?.payload || {};
+  const description = String(payload.description || '');
+  const title = String(row?.title || '');
+  if (/^Naga Swalayan · Expired Management/i.test(description)) return false;
+  if (/^(Tindakan Produk|Expired Produk) ·/i.test(title)) return false;
+  const category = normalizeProductCategory(payload.category, title, description);
+  const hasProductIntent = /(expired|penarikan|promo|cek exp|alert)/i.test(title);
+  const hasProductDate = !!(payload.expiryDate || payload.actionDate || row?.starts_at || row?.ends_at);
+  return !!category && hasProductIntent && hasProductDate;
+}
+
+async function fetchAllSharedCalendarRows() {
+  const pageSize = 500;
+  const all = [];
+  for (let offset = 0; ; offset += pageSize) {
+    const { data, error } = await supabase
+      .from('calendar_events')
+      .select('id,external_id,title,starts_at,ends_at,payload,synced_at')
+      .order('starts_at', { ascending: true })
+      .range(offset, offset + pageSize - 1);
+    if (error) throw error;
+    all.push(...(data || []));
+    if (!data || data.length < pageSize) break;
+  }
+  return all;
 }
 
 async function loadSharedCalendar() {
-  let { data: events, error: eventError } = await supabase
-    .from('calendar_events')
-    .select('id,external_id,title,starts_at,ends_at,payload')
-    .order('starts_at', { ascending: true });
-  if (eventError) throw eventError;
+  let events = await fetchAllSharedCalendarRows();
 
   // Seed the shared database once, from the admin device, only when it is truly empty.
   if (
@@ -70,37 +94,54 @@ async function loadSharedCalendar() {
     (handling || []).map(row => [String(row.event_id), row])
   );
 
+  const eligibleRows = (events || []).filter(isProductCalendarRow);
+  const deduplicated = new Map();
+  for (const row of eligibleRows) {
+    const payload = row.payload || {};
+    const category = normalizeProductCategory(payload.category, row.title, payload.description);
+    const actionDate = payload.actionDate || (row.starts_at || '').slice(0, 10);
+    const expiryDate = payload.expiryDate || (row.ends_at || '').slice(0, 10);
+    const fingerprint = [
+      String(row.title || '').toLocaleLowerCase('id-ID').replace(/^(penarikan|promo|cek expired|exp|alert)[^:—-]*[:—-]\\s*/i, '').replace(/\\s+/g, ' ').trim(),
+      category, actionDate, expiryDate
+    ].join('|');
+    const record = handledByEvent.get(String(row.id));
+    const existing = deduplicated.get(fingerprint);
+    if (!existing) {
+      deduplicated.set(fingerprint, { row, payload, category, actionDate, expiryDate, record });
+    } else if (record && !existing.record) {
+      existing.record = record;
+    }
+  }
+
   let items;
-  if (events && events.length) {
-    items = events.map(row => {
-      const payload = row.payload || {};
-      const record = handledByEvent.get(String(row.id));
-      return {
-        id: row.external_id,
-        remoteEventId: row.id,
-        title: row.title,
-        category: normalizeProductCategory(payload.category),
-        actionDate: payload.actionDate || (row.starts_at || '').slice(0, 10),
-        expiryDate: payload.expiryDate || '',
-        description: payload.description || '',
-        url: payload.url || '',
-        done: !!record,
-        handlerName: record?.handler_name || '',
-        confirmedAt: record?.confirmed_at || '',
-        source: 'Supabase shared calendar'
-      };
-    });
-  } else {
-    // Keep the built-in snapshot visible to staff while waiting for the first admin sync.
-    items = (window.NAGA_SEED?.events || []).map(item => ({
-      ...item,
-      category: normalizeProductCategory(item.category),
-      remoteEventId: null,
-      done: false,
-      handlerName: '',
-      confirmedAt: '',
-      source: 'Snapshot awal — menunggu sinkronisasi admin'
+  if (deduplicated.size) {
+    items = [...deduplicated.values()].map(({ row, payload, category, actionDate, expiryDate, record }) => ({
+      id: row.external_id,
+      remoteEventId: row.id,
+      title: row.title,
+      category,
+      actionDate,
+      expiryDate,
+      description: payload.description || '',
+      url: payload.url || '',
+      done: !!record,
+      handlerName: record?.handler_name || '',
+      confirmedAt: record?.confirmed_at || '',
+      source: 'Supabase shared calendar'
     }));
+  } else {
+    items = (window.NAGA_SEED?.events || [])
+      .filter(item => normalizeProductCategory(item.category, item.title, item.description))
+      .map(item => ({
+        ...item,
+        category: normalizeProductCategory(item.category, item.title, item.description),
+        remoteEventId: null,
+        done: false,
+        handlerName: '',
+        confirmedAt: '',
+        source: 'Snapshot awal — menunggu sinkronisasi admin'
+      }));
   }
 
   window.NAGA_REMOTE_ITEMS = items;
@@ -120,7 +161,12 @@ async function syncSharedCalendar(items, options = {}) {
   }
 
   const rows = items
-    .filter(item => item && (item.id || item.external_id) && item.title)
+    .filter(item => item && (item.id || item.external_id) && item.title &&
+      normalizeProductCategory(item.category, item.title, item.description) &&
+      !/^Naga Swalayan · Expired Management/i.test(String(item.description || '')) &&
+      !/^(Tindakan Produk|Expired Produk) ·/i.test(String(item.title || '')) &&
+      /(expired|penarikan|promo|cek exp|alert)/i.test(String(item.title || '')) &&
+      (item.actionDate || item.expiryDate || item.starts_at || item.ends_at))
     .map(item => ({
       external_id: String(item.id || item.external_id),
       title: String(item.title || 'Produk tanpa nama').slice(0, 300),
@@ -128,7 +174,7 @@ async function syncSharedCalendar(items, options = {}) {
       ends_at: dateToIso(item.expiryDate || item.ends_at),
       synced_at: new Date().toISOString(),
       payload: {
-        category: normalizeProductCategory(item.category),
+        category: normalizeProductCategory(item.category, item.title, item.description),
         actionDate: item.actionDate || (item.starts_at || '').slice(0, 10),
         expiryDate: item.expiryDate || (item.ends_at || '').slice(0, 10),
         description: String(item.description || '').slice(0, 1000),
