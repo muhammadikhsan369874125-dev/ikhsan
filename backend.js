@@ -749,6 +749,23 @@ const showSession = async (session) => {
   try {
     await loadSharedCalendar();
     startSharedRealtime();
+
+    // Each user/device gets the same schedule after signing in. Android permission is per device.
+    const notificationAskKey = 'naga-notification-permission-asked-v1';
+    if (window.NagaNotifications && !localStorage.getItem(notificationAskKey)) {
+      try {
+        const result = await window.NagaNotifications.schedule(
+          window.NAGA_REMOTE_ITEMS || [],
+          { requestPermission: true }
+        );
+        localStorage.setItem(notificationAskKey, '1');
+        if (result?.skipped) {
+          console.info('Notifikasi belum diizinkan pada perangkat ini.');
+        }
+      } catch (notificationError) {
+        console.warn('Permintaan izin notifikasi gagal:', notificationError);
+      }
+    }
   } catch (error) {
     console.error('Gagal memuat kalender bersama:', error);
     message.textContent = 'Login berhasil, tetapi kalender bersama gagal dimuat: ' + error.message;
