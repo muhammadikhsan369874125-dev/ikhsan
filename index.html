@@ -142,7 +142,7 @@ function persist(){
             actionDate:/^\d{4}-\d{2}-\d{2}$/.test(x.actionDate||'')?x.actionDate:'',
             expiryDate:/^\d{4}-\d{2}-\d{2}$/.test(x.expiryDate||'')?x.expiryDate:'',
             description:String(x.description||'').slice(0,1000),
-            url:/^https:\/\/www\.google\.com\/calendar\//.test(x.url||'')?x.url:'',
+            url:String(x.url||'').startsWith('https://www.google.com/calendar/')?x.url:'',
             done:false
           }))
           .filter(x=>x.category&&/(expired|penarikan|promo|cek exp|alert)/i.test(x.title)&&x.expiryDate);
