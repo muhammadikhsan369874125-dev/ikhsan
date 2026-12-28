@@ -17,15 +17,23 @@ async function readCalendarEvents() {
   const to = new Date(2035, 0, 1).getTime();
   const { result } = await CapacitorCalendar.listEventsInRange({ from, to });
 
-  return result.map(event => ({
-    id: String(event.id),
-    title: event.title || '',
-    description: event.description || '',
-    startDate: event.startDate,
-    endDate: event.endDate,
-    url: event.url || '',
-    calendarId: event.calendarId || ''
-  }));
+  return result
+    // Never re-import reminder events created by this app into its own product list.
+    .filter(event => {
+      const title = String(event.title || '');
+      const description = String(event.description || '');
+      return !/^Naga Swalayan · Expired Management/i.test(description) &&
+        !/^(Tindakan Produk|Expired Produk) ·/i.test(title);
+    })
+    .map(event => ({
+      id: String(event.id),
+      title: event.title || '',
+      description: event.description || '',
+      startDate: event.startDate,
+      endDate: event.endDate,
+      url: event.url || '',
+      calendarId: event.calendarId || ''
+    }));
 }
 
 const LOCAL_CALENDAR_MAP_KEY = 'naga-local-calendar-map-v1';
