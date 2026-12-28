@@ -156,7 +156,7 @@ jobs:
               if permission not in xml:
                   xml = xml.replace(
                       "<application",
-                      f'    <uses-permission android:name="{permission}" />\\n    <application',
+                      f'    <uses-permission android:name="{permission}" />\n    <application',
                       1
                   )
           manifest.write_text(xml)
