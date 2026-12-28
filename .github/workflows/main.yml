@@ -105,7 +105,7 @@ jobs:
           import re
           manifest = Path("android/app/src/main/AndroidManifest.xml")
           xml = manifest.read_text()
-          match = re.search(r"<application\\b[^>]*>", xml, flags=re.S)
+          match = re.search(r"<application\b[^>]*>", xml, flags=re.S)
           if not match:
               raise SystemExit("Android application manifest tag not found.")
           tag = match.group(0)
