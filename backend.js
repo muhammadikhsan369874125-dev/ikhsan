@@ -1,5 +1,6 @@
 
 import { createClient } from '@supabase/supabase-js';
+import { validateProductFormPayload } from './product-validation.mjs';
 import './app-shell.js';
 
 const SUPABASE_URL = 'https://iaqbssfbjnjofndxoicx.supabase.co';
@@ -196,19 +197,13 @@ async function saveSharedProduct(item) {
   if (window.NAGA_SESSION?.role !== 'admin') {
     throw new Error('Hanya Admin yang boleh menambah atau mengubah data kalender bersama.');
   }
-  const id = String(item.id || '');
-  const title = String(item.title || '').trim();
-  if (!id || !title) throw new Error('ID dan nama produk wajib tersedia.');
-  const actionDate = item.actionDate || '';
-  const expiryDate = item.expiryDate || '';
-  const category = normalizeProductCategory(item.category, title, item.description);
+  const id = String(item?.id || '');
+  if (!id) throw new Error('ID produk wajib tersedia.');
+  const fields = validateProductFormPayload(item);
+  const { title, actionDate, expiryDate, description } = fields;
+  const category = normalizeProductCategory(fields.category, title, description);
   if (!category) throw new Error('Pilih kategori produk yang tersedia.');
-  if (!/^\\d{4}-\\d{2}-\\d{2}$/.test(expiryDate)) {
-    throw new Error('Tanggal expired wajib diisi dengan format yang valid.');
-  }
-  if (actionDate && !/^\\d{4}-\\d{2}-\\d{2}$/.test(actionDate)) {
-    throw new Error('Tanggal tindakan tidak valid.');
-  }
+
   const { error } = await supabase.from('calendar_events').upsert({
     external_id: id,
     title: title.slice(0, 300),
@@ -219,7 +214,7 @@ async function saveSharedProduct(item) {
       category,
       actionDate,
       expiryDate,
-      description: String(item.description || '').slice(0, 1000),
+      description: description.slice(0, 1000),
       source: 'naga_app_manual_product',
       url: item.url || ''
     }
