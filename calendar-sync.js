@@ -57,20 +57,23 @@ async function syncSharedEventsToDeviceCalendar(items) {
     throw new Error('Izin kalender perangkat tidak diberikan.');
   }
 
-  let calendarId = null;
+  const available = await CapacitorCalendar.listCalendars();
+  const calendars = available.result || [];
+  const googleCalendar = calendars.find(calendar =>
+    /google/i.test(calendar.accountName || '') ||
+    /gmail\\.com/i.test(calendar.ownerAccount || '')
+  );
+  let defaultCalendar = null;
   try {
-    const defaultCalendar = await CapacitorCalendar.getDefaultCalendar();
-    calendarId = defaultCalendar.result?.id || null;
+    const result = await CapacitorCalendar.getDefaultCalendar();
+    defaultCalendar = result.result || null;
   } catch {}
-  if (!calendarId) {
-    const available = await CapacitorCalendar.listCalendars();
-    const calendars = available.result || [];
-    const googleCalendar = calendars.find(calendar =>
-      /google/i.test(calendar.accountName || '') ||
-      /gmail\.com/i.test(calendar.ownerAccount || '')
-    );
-    calendarId = googleCalendar?.id || calendars.find(calendar => calendar.visible !== false)?.id || calendars[0]?.id || null;
-  }
+  // Prefer the user's Google calendar; fall back to their device default calendar.
+  const calendarId = googleCalendar?.id ||
+    defaultCalendar?.id ||
+    calendars.find(calendar => calendar.visible !== false)?.id ||
+    calendars[0]?.id ||
+    null;
   if (!calendarId) throw new Error('Tidak ditemukan kalender perangkat yang dapat digunakan.');
 
   const mapping = readLocalCalendarMap();
@@ -351,7 +354,7 @@ window.addEventListener('naga:shared-calendar', event => {
   const items = event.detail?.items;
   if (!Array.isArray(items)) return;
   const signature = items
-    .map(item => [item.id, item.actionDate, item.expiryDate, item.done ? '1' : '0'].join('|'))
+    .map(item => [item.id, item.title, item.category, item.actionDate, item.expiryDate, item.done ? '1' : '0'].join('|'))
     .sort()
     .join('~');
   if (signature === sharedScheduleSignature) return;
