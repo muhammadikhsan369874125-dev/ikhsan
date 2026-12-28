@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+<rect width="512" height="512" rx="112" fill="#0d1628"/>
+<rect x="38" y="165" width="436" height="182" rx="18" fill="#fff"/>
+<path d="M38 183q0-18 18-18h200v182H56q-18 0-18-18z" fill="#e51d2a"/>
+<path d="M256 165h200q18 0 18 18v146q0 18-18 18H256z" fill="#171be0"/>
+<path d="M72 300V211h32l39 52v-52h34v89h-31l-40-53v53z" fill="#fff"/>
+<path d="M196 300l34-89h40l34 89h-37l-5-16h-26l-5 16z" fill="#fff"/>
+<path d="M278 300l34-89h40l34 89h-37l-5-16h-26l-5 16z" fill="#fff"/>
+<text x="274" y="245" fill="#fff" font-family="Arial,sans-serif" font-size="24" font-weight="800">PASAR</text>
+<text x="274" y="276" fill="#fff" font-family="Arial,sans-serif" font-size="24" font-weight="800">SWALAYAN</text>
+<path d="M148 378q111 44 226 0" fill="none" stroke="#7fc526" stroke-width="14" stroke-linecap="round"/>
+</svg>
