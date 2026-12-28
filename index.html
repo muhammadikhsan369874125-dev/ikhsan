@@ -33,18 +33,18 @@ body:not(.authenticated) .topbar,body:not(.authenticated) main{display:none!impo
   const dateFmt=s=>{if(!s)return '—';const d=new Date(s+'T00:00:00');return Number.isNaN(d.getTime())?s:new Intl.DateTimeFormat('id-ID',{day:'2-digit',month:'short',year:'numeric'}).format(d)};
   const dayDiff=s=>{if(!s)return null;const a=new Date();a.setHours(0,0,0,0);const b=new Date(s+'T00:00:00');return Math.round((b-a)/86400000)};
   
-function normalizeCategory(value) {
-  const raw = String(value || 'Lainnya').normalize('NFKC').trim();
-  const key = raw.toLocaleLowerCase('id-ID').replace(/[\s._-]+/g, '');
-  if (!key || key === 'lainnya' || key === 'other') return 'Lainnya';
-  if (key.includes('telur') || key === 'egg' || key === 'eggs') return 'Telur';
-  if (key.includes('sosis') || key.includes('bakso')) return 'Sosis / Bakso';
-  if (key.includes('frozen') || key.includes('beku')) return 'Frozen Food';
-  if (key.includes('keju') || key.includes('cheese')) return 'Keju';
+function normalizeCategory(value, title = '', description = '') {
+  const raw = String(value || '').normalize('NFKC').trim();
+  const key = raw.toLocaleLowerCase('id-ID').replace(/[\\s._-]+/g, '');
+  const source = (String(title) + ' ' + String(description)).toLocaleLowerCase('id-ID');
+  if (key.includes('telur') || key === 'egg' || key === 'eggs' || source.includes('telur') || source.includes('egg')) return 'Telur';
+  if (key.includes('sosis') || key.includes('bakso') || /\\b(kimbo|vigo|sb)\\b/i.test(source) || source.includes('sausage')) return 'Sosis / Bakso';
+  if (key.includes('frozen') || key.includes('beku') || /\\b(cedea|seafoodking)\\b/i.test(source)) return 'Frozen Food';
+  if (key.includes('keju') || key.includes('cheese') || /\\barla\\b/i.test(source)) return 'Keju';
   if (key.includes('butter') || key.includes('mentega')) return 'Butter';
   if (key.includes('yogurt') || key.includes('yoghurt')) return 'Yogurt';
-  if (key.includes('susu') || key.includes('milk')) return 'Susu';
-  return raw.replace(/\s+/g, ' ');
+  if (key.includes('susu') || key.includes('milk') || /\\bmilk life\\b/i.test(source)) return 'Susu';
+  return '';
 }
 
 const base=(window.NAGA_SEED&&Array.isArray(window.NAGA_SEED.events))?window.NAGA_SEED.events:[];
@@ -57,19 +57,20 @@ const imported=newStorage?saved.imported:[];
 const baseIds=new Set(base.map(x=>x.id));
 
 let data=[...base,...imported.filter(x=>!baseIds.has(x.id))]
-  .map(x=>({...x,category:normalizeCategory(x.category),done:!!savedDone[x.id]}));
+  .map(x=>({...x,category:normalizeCategory(x.category,x.title,x.description),done:!!savedDone[x.id]}))
+  .filter(x=>x.category);
 
 window.addEventListener('naga:shared-calendar', event => {
   const shared = event.detail?.items;
   if (!Array.isArray(shared)) return;
-  data = shared.map(item => ({ ...item, category: normalizeCategory(item.category) }));
+  data = shared.map(item => ({ ...item, category: normalizeCategory(item.category,item.title,item.description) })).filter(item => item.category);
   render();
 });
 
   function refreshCategoryOptions(){
     const select=$('category');
     const selected=select.value;
-    const categories=[...new Set(data.map(x=>normalizeCategory(x.category)))].sort((a,b)=>a.localeCompare(b,'id'));
+    const categories=[...new Set(data.map(x=>normalizeCategory(x.category,x.title,x.description)).filter(Boolean))].sort((a,b)=>a.localeCompare(b,'id'));
     select.replaceChildren(new Option('Semua kategori',''));
     categories.forEach(category=>select.add(new Option(category,category)));
     select.value=categories.includes(selected)?selected:'';
@@ -215,24 +216,18 @@ function dateISO(value) {
 }
 
 function getCategory(title, description) {
-  const match = description.match(/Kategori\s*:\s*([^\n\r]+)/i);
-  if (match) return normalizeCategory(match[1]);
-
-  const text = (title + ' ' + description).toLowerCase();
-  if (text.includes('telur')) return 'Telur';
-  if (text.includes('sosis') || text.includes('bakso')) return 'Sosis / Bakso';
-  if (text.includes('butter')) return 'Butter';
-  if (text.includes('keju')) return 'Keju';
-  if (text.includes('frozen')) return 'Frozen food';
-  if (text.includes('yogurt')) return 'Yogurt';
-  if (text.includes('susu')) return 'Susu';
-  return normalizeCategory('Lainnya');
+  const match = String(description || '').match(/Kategori\\s*:\\s*([^\\n\\r]+)/i);
+  return normalizeCategory(match ? match[1] : '', title, description);
 }
 
-const productEvents = events.filter(event =>
-  /(expired|penarikan|cek exp|alert.*promo|promo.*telur|telur.*promo)/i.test(event.title || '')
-);
-
+const productEvents = events.filter(event => {
+  const title = String(event.title || '');
+  const description = String(event.description || '');
+  if (/^Naga Swalayan · Expired Management/i.test(description)) return false;
+  if (/^(Tindakan Produk|Expired Produk) ·/i.test(title)) return false;
+  if (!/(expired|penarikan|promo|cek exp|alert)/i.test(title)) return false;
+  return !!getCategory(title, description);
+});
 
 
 const existing = new Map(data.map(item => [String(item.id), item]));
