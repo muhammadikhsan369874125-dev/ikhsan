@@ -110,7 +110,8 @@ async function loadSharedCalendar() {
     if (!existing) {
       deduplicated.set(fingerprint, { row, payload, category, actionDate, expiryDate, record });
     } else if (record && !existing.record) {
-      existing.record = record;
+      // Keep the canonical event ID aligned with the handling record so status stays durable.
+      deduplicated.set(fingerprint, { row, payload, category, actionDate, expiryDate, record });
     }
   }
 
