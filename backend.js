@@ -12,7 +12,140 @@ const supabase = createClient(SUPABASE_URL, SUPABASE_ANON_KEY, {
     detectSessionInUrl: true
   }
 });
+
 window.NAGA_SUPABASE = supabase;
+
+let sharedChannel = null;
+let sharedRefreshInFlight = false;
+
+function dateToIso(value) {
+  if (!value) return null;
+  return /^\\d{4}-\\d{2}-\\d{2}$/.test(value)
+    ? new Date(value + 'T00:00:00.000Z').toISOString()
+    : value;
+}
+
+async function loadSharedCalendar() {
+  const { data: events, error: eventError } = await supabase
+    .from('calendar_events')
+    .select('id,external_id,title,starts_at,ends_at,payload')
+    .order('starts_at', { ascending: true });
+  if (eventError) throw eventError;
+
+  const { data: handling, error: handlingError } =
+    await supabase.rpc('get_handling_activity');
+  if (handlingError) throw handlingError;
+
+  const handledByEvent = new Map(
+    (handling || []).map(row => [String(row.event_id), row])
+  );
+
+  const items = (events || []).map(row => {
+    const payload = row.payload || {};
+    const record = handledByEvent.get(String(row.id));
+    return {
+      id: row.external_id,
+      remoteEventId: row.id,
+      title: row.title,
+      category: payload.category || 'Lainnya',
+      actionDate: payload.actionDate || (row.starts_at || '').slice(0, 10),
+      expiryDate: payload.expiryDate || '',
+      description: payload.description || '',
+      url: payload.url || '',
+      done: !!record,
+      handlerName: record?.handler_name || '',
+      confirmedAt: record?.confirmed_at || '',
+      source: 'Supabase shared calendar'
+    };
+  });
+
+  window.NAGA_REMOTE_ITEMS = items;
+  window.NAGA_REMOTE_ITEMS_READY = true;
+  window.dispatchEvent(new CustomEvent('naga:shared-calendar', {
+    detail: { items }
+  }));
+  return items;
+}
+
+async function syncSharedCalendar(items) {
+  if (window.NAGA_SESSION?.role !== 'admin') {
+    throw new Error('Hanya Admin yang boleh memperbarui kalender bersama.');
+  }
+  if (!Array.isArray(items) || !items.length) {
+    throw new Error('Tidak ada data kalender untuk disinkronkan.');
+  }
+
+  const rows = items.map(item => ({
+    external_id: String(item.id),
+    title: String(item.title || 'Produk tanpa nama').slice(0, 300),
+    starts_at: dateToIso(item.actionDate),
+    ends_at: dateToIso(item.expiryDate),
+    synced_at: new Date().toISOString(),
+    payload: {
+      category: String(item.category || 'Lainnya').slice(0, 60),
+      actionDate: item.actionDate || '',
+      expiryDate: item.expiryDate || '',
+      description: String(item.description || '').slice(0, 1000),
+      url: item.url || ''
+    }
+  }));
+
+  const { error } = await supabase
+    .from('calendar_events')
+    .upsert(rows, { onConflict: 'external_id' });
+  if (error) throw error;
+  return loadSharedCalendar();
+}
+
+async function markSharedHandled(item) {
+  if (!item?.remoteEventId) {
+    throw new Error('Agenda ini belum tersinkron ke kalender bersama. Minta Admin menyinkronkan kalender.');
+  }
+  const userId = window.NAGA_SESSION?.userId;
+  if (!userId) throw new Error('Sesi login tidak ditemukan.');
+
+  const { error } = await supabase.from('handling_records').insert({
+    event_id: item.remoteEventId,
+    handled_by: userId,
+    status: 'handled'
+  });
+  if (error && error.code !== '23505') throw error;
+  await loadSharedCalendar();
+}
+
+window.NAGA_REFRESH_SHARED_DATA = loadSharedCalendar;
+window.NAGA_SYNC_CALENDAR = syncSharedCalendar;
+window.NAGA_MARK_HANDLED = markSharedHandled;
+
+function startSharedRealtime() {
+  if (sharedChannel) supabase.removeChannel(sharedChannel);
+  sharedChannel = supabase
+    .channel('naga-shared-calendar')
+    .on('postgres_changes', {
+      event: '*', schema: 'public', table: 'calendar_events'
+    }, () => {
+      if (!sharedRefreshInFlight) {
+        sharedRefreshInFlight = true;
+        loadSharedCalendar()
+          .catch(error => console.error('Shared calendar refresh failed:', error))
+          .finally(() => { sharedRefreshInFlight = false; });
+      }
+    })
+    .on('postgres_changes', {
+      event: '*', schema: 'public', table: 'handling_records'
+    }, () => {
+      if (!sharedRefreshInFlight) {
+        sharedRefreshInFlight = true;
+        loadSharedCalendar()
+          .catch(error => console.error('Handling refresh failed:', error))
+          .finally(() => { sharedRefreshInFlight = false; });
+      }
+    })
+    .subscribe(status => {
+      if (status === 'SUBSCRIBED') loadSharedCalendar()
+        .catch(error => console.error('Initial shared data load failed:', error));
+    });
+}
 
 const form = document.getElementById('authCard');
 const message = document.getElementById('authMessage');
@@ -534,6 +667,13 @@ const showSession = async (session) => {
   }
 
   addProfileButton();
+  try {
+    await loadSharedCalendar();
+    startSharedRealtime();
+  } catch (error) {
+    console.error('Gagal memuat kalender bersama:', error);
+    message.textContent = 'Login berhasil, tetapi kalender bersama gagal dimuat: ' + error.message;
+  }
 };
 
 form?.addEventListener('submit', async (event) => {
