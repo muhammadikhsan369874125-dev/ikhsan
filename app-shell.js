@@ -28,6 +28,38 @@
     return element;
   };
 
+  function normalizeCategory(value) {
+    const raw = String(value || 'Lainnya').normalize('NFKC').trim();
+    const key = raw.toLocaleLowerCase('id-ID').replace(/[\\s._-]+/g, '');
+    if (!key || key === 'lainnya' || key === 'other') return 'Lainnya';
+    if (key.includes('telur') || key === 'egg' || key === 'eggs') return 'Telur';
+    if (key.includes('sosis') || key.includes('bakso')) return 'Sosis / Bakso';
+    if (key.includes('frozen') || key.includes('beku')) return 'Frozen Food';
+    if (key.includes('keju') || key.includes('cheese')) return 'Keju';
+    if (key.includes('butter') || key.includes('mentega')) return 'Butter';
+    if (key.includes('yogurt') || key.includes('yoghurt')) return 'Yogurt';
+    if (key.includes('susu') || key.includes('milk')) return 'Susu';
+    return raw.replace(/\\s+/g, ' ');
+  }
+
+  const THEME_KEY = 'naga-theme-v1';
+  function applyTheme(theme, persist = true) {
+    const selected = theme === 'dark' ? 'dark' : 'light';
+    document.body.dataset.theme = selected;
+    const button = $('themeToggle');
+    if (button) {
+      button.textContent = selected === 'dark' ? '☀' : '☾';
+      button.setAttribute('aria-label', selected === 'dark' ? 'Gunakan tema terang' : 'Gunakan tema gelap');
+      button.title = selected === 'dark' ? 'Tema terang' : 'Tema gelap';
+    }
+    if (persist) {
+      try { localStorage.setItem(THEME_KEY, selected); } catch {}
+    }
+  }
+  let savedTheme = 'light';
+  try { savedTheme = localStorage.getItem(THEME_KEY) || 'light'; } catch {}
+  applyTheme(savedTheme, false);
+
   function readStore() {
     try {
       return JSON.parse(localStorage.getItem(STORAGE_KEY) || '{}') || {};
@@ -38,7 +70,10 @@
 
   function readItems() {
     if (window.NAGA_REMOTE_ITEMS_READY && Array.isArray(window.NAGA_REMOTE_ITEMS)) {
-      return window.NAGA_REMOTE_ITEMS.map(item => ({ ...item }));
+      return window.NAGA_REMOTE_ITEMS.map(item => ({
+        ...item,
+        category: normalizeCategory(item.category)
+      }));
     }
     const seed = Array.isArray(window.NAGA_SEED?.events)
       ? window.NAGA_SEED.events : [];
@@ -50,7 +85,7 @@
     return [
       ...seed,
       ...imported.filter((item) => !seedIds.has(String(item.id)))
-    ].map((item) => ({ ...item, done: !!done[item.id] }));
+    ].map((item) => ({ ...item, category: normalizeCategory(item.category), done: !!done[item.id] }));
   }
 
   function writeItems(items) {
@@ -118,12 +153,12 @@
 
   window.addEventListener('naga:shared-calendar', () => renderAll());
 
-  function addProduct(payload) {
+  async function addProduct(payload) {
     const list = readItems();
     const item = {
-      id: 'local-' + Date.now() + '-' + Math.random().toString(36).slice(2, 7),
+      id: 'manual-' + Date.now() + '-' + Math.random().toString(36).slice(2, 7),
       title: String(payload.title || '').trim().slice(0, 180),
-      category: String(payload.category || 'Lainnya').slice(0, 60),
+      category: normalizeCategory(payload.category),
       actionDate: payload.actionDate || '',
       expiryDate: payload.expiryDate || '',
       description: String(payload.description || '').slice(0, 500),
@@ -134,29 +169,42 @@
     if (!item.title || !item.expiryDate) {
       throw new Error('Nama barang dan tanggal expired wajib diisi.');
     }
+    if (window.NAGA_REMOTE_ITEMS_READY) {
+      if (typeof window.NAGA_SAVE_PRODUCT !== 'function') {
+        throw new Error('Layanan penyimpanan bersama belum siap.');
+      }
+      await window.NAGA_SAVE_PRODUCT(item);
+      return item;
+    }
     list.unshift(item);
     writeItems(list);
     return item;
   }
 
-  function updateLocalProduct(id, payload) {
+  async function updateLocalProduct(id, payload) {
     const list = readItems();
     const item = list.find((entry) => String(entry.id) === String(id));
     if (!item) throw new Error('Barang tidak ditemukan.');
-    const seedIds = new Set(
-      (window.NAGA_SEED?.events || []).map((entry) => String(entry.id))
-    );
-    if (seedIds.has(String(item.id))) {
-      throw new Error('Data dari Google Calendar diubah melalui menu sinkronisasi kalender.');
-    }
-    item.title = String(payload.title || '').trim().slice(0, 180);
-    item.category = String(payload.category || 'Lainnya').slice(0, 60);
-    item.actionDate = payload.actionDate || '';
-    item.expiryDate = payload.expiryDate || '';
-    item.description = String(payload.description || '').slice(0, 500);
-    if (!item.title || !item.expiryDate) {
+    const updated = {
+      ...item,
+      title: String(payload.title || '').trim().slice(0, 180),
+      category: normalizeCategory(payload.category),
+      actionDate: payload.actionDate || '',
+      expiryDate: payload.expiryDate || '',
+      description: String(payload.description || '').slice(0, 500)
+    };
+    if (!updated.title || !updated.expiryDate) {
       throw new Error('Nama barang dan tanggal expired wajib diisi.');
     }
+    if (window.NAGA_REMOTE_ITEMS_READY) {
+      if (typeof window.NAGA_SAVE_PRODUCT !== 'function') {
+        throw new Error('Layanan penyimpanan bersama belum siap.');
+      }
+      await window.NAGA_SAVE_PRODUCT(updated);
+      return;
+    }
+    const index = list.findIndex((entry) => String(entry.id) === String(id));
+    list[index] = updated;
     writeItems(list);
   }
 
@@ -237,6 +285,37 @@
   style.id = 'naga-app-shell-style';
   style.textContent = css;
   document.head.append(style);
+
+  const themeStyle = make('style');
+  themeStyle.id = 'naga-theme-style';
+  themeStyle.textContent = `
+    .theme-toggle{border:1px solid var(--line);background:var(--white);color:var(--ink);border-radius:10px;padding:7px 11px;font:700 16px system-ui;cursor:pointer;min-width:40px}
+    body[data-theme="dark"]{color-scheme:dark;--navy:#e7edff;--blue:#9ab0ff;--red:#ff777e;--ink:#edf2ff;--muted:#a6b0c4;--line:#303a4d;--bg:#0b1220;--white:#151e2e;--amber:#ffc36b;--green:#72d6a2;--naga-navy:#e7edff;--naga-red:#ff777e;--naga-ink:#edf2ff;--naga-muted:#a6b0c4;--naga-line:#303a4d;--naga-bg:#0b1220}
+    body[data-theme="dark"]{background:var(--bg)!important;color:var(--ink)!important}
+    body[data-theme="dark"] .topbar,body[data-theme="dark"] .panel,body[data-theme="dark"] .stat,body[data-theme="dark"] .module-card,body[data-theme="dark"] #profileScreen #changePinBox,body[data-theme="dark"] #profileScreen #profileCard,body[data-theme="dark"] .profile-hero,body[data-theme="dark"] .profile-edit-form{background:#151e2e!important;color:var(--ink)!important;border-color:var(--line)!important}
+    body[data-theme="dark"] th,body[data-theme="dark"] .bottom-nav{background:#111a29!important;color:#b7c2d7!important;border-color:var(--line)!important}
+    body[data-theme="dark"] td,body[data-theme="dark"] .history-row,body[data-theme="dark"] .agenda-row,body[data-theme="dark"] .product-info-row,body[data-theme="dark"] .edit-product-row{color:var(--ink)!important;border-color:var(--line)!important}
+    body[data-theme="dark"] td:first-child,body[data-theme="dark"] .module-card h2,body[data-theme="dark"] .module-heading h1,body[data-theme="dark"] #profileScreen h2,body[data-theme="dark"] #profileScreen h3{color:var(--navy)!important}
+    body[data-theme="dark"] input,body[data-theme="dark"] select,body[data-theme="dark"] textarea,body[data-theme="dark"] #authCard{background:#0f1726!important;color:var(--ink)!important;border-color:#39465d!important}
+    body[data-theme="dark"] .calendar-link,body[data-theme="dark"] .text-btn,body[data-theme="dark"] .calendar-open{color:#a9bdff!important}
+    body[data-theme="dark"] .btn.secondary,body[data-theme="dark"] .status-pill{background:#253149!important;color:#e7edff!important;border-color:#39465d!important}
+    body[data-theme="dark"] #authScreen{background:#0b1220!important}
+    body[data-theme="dark"] #authCard h1{color:#e7edff!important}
+    body[data-theme="dark"] .status-pill.is-done,body[data-theme="dark"] .tag.done{background:#123b2d!important;color:#8ce0b5!important}
+    body[data-theme="dark"] .status-pill.is-open,body[data-theme="dark"] .tag.due{background:#48291f!important;color:#ffc29f!important}
+    body[data-theme="dark"] footer{color:#7f8aa0}
+  `;
+  document.head.append(themeStyle);
+
+  const themeButton = make('button', 'theme-toggle', '☾');
+  themeButton.id = 'themeToggle';
+  themeButton.type = 'button';
+  themeButton.addEventListener('click', () => {
+    applyTheme(document.body.dataset.theme === 'dark' ? 'light' : 'dark');
+  });
+  const calendarTopLink = document.querySelector('.calendar-link');
+  if (calendarTopLink) calendarTopLink.insertAdjacentElement('beforebegin', themeButton);
+  applyTheme(savedTheme, false);
 
   const home = document.querySelector('main.wrap');
   if (home) {
@@ -359,8 +438,43 @@
     }
   });
   syncPanel.append(syncBtn);
+
+  const connectCalendarBtn = make('button', 'btn secondary', 'Hubungkan kalender perangkat ini');
+  connectCalendarBtn.type = 'button';
+  connectCalendarBtn.addEventListener('click', async () => {
+    connectCalendarBtn.disabled = true;
+    connectCalendarBtn.textContent = 'Menghubungkan kalender...';
+    try {
+      const result = await window.NagaCalendar?.syncSharedEvents(readItems());
+      if (!result) throw new Error('Modul kalender belum siap.');
+      $('notice').textContent = `Kalender perangkat tersinkron: ${result.created} baru, ${result.updated} diperbarui.`;
+    } catch (error) {
+      $('notice').textContent = 'Kalender belum terhubung: ' + (error.message || error);
+    } finally {
+      connectCalendarBtn.disabled = false;
+      connectCalendarBtn.textContent = 'Hubungkan kalender perangkat ini';
+    }
+  });
+  syncPanel.append(connectCalendarBtn);
+
+  const enableNotificationsBtn = make('button', 'btn secondary', 'Aktifkan notifikasi');
+  enableNotificationsBtn.type = 'button';
+  enableNotificationsBtn.addEventListener('click', async () => {
+    enableNotificationsBtn.disabled = true;
+    try {
+      const result = await window.NagaNotifications?.schedule(readItems(), { requestPermission: true });
+      $('notice').textContent = result?.skipped
+        ? 'Izin notifikasi belum diberikan. Aktifkan melalui Pengaturan Android.'
+        : `Notifikasi aktif: ${result?.scheduled || 0} jadwal tersimpan pada perangkat ini.`;
+    } catch (error) {
+      $('notice').textContent = 'Notifikasi gagal diaktifkan: ' + (error.message || error);
+    } finally {
+      enableNotificationsBtn.disabled = false;
+    }
+  });
+  syncPanel.append(enableNotificationsBtn);
   syncPanel.append(make('p', 'sync-note',
-    'Catatan: barang yang ditambahkan di formulir ini disimpan pada perangkat ini. Sinkronisasi kalender tetap menggunakan kalender Google yang terhubung.'
+    'Data utama tersimpan di server bersama. Kalender dan notifikasi lokal disiapkan pada setiap perangkat setelah izin diberikan.'
   ));
   update.append(syncPanel);
 
@@ -393,6 +507,8 @@
   document.body.append(nav);
 
   function switchTab(key) {
+    // Every app tab is an authenticated view; restoring this class prevents a hidden main screen.
+    document.body.classList.add('authenticated');
     if (key === 'profile') {
       let page = $('profileScreen');
       if (!page) {
@@ -579,33 +695,43 @@
     renderUpdateList();
   }
 
-  $('productForm')?.addEventListener('submit', (event) => {
+  $('productForm')?.addEventListener('submit', async (event) => {
     event.preventDefault();
     const id = $('productRecordId').value;
     const payload = {
       title: $('productName').value.trim(),
-      category: $('productCategory').value,
+      category: normalizeCategory($('productCategory').value),
       actionDate: $('productActionDate').value,
       expiryDate: $('productExpiryDate').value,
       description: $('productNotes').value.trim()
     };
+    const button = $('saveProductButton');
+    const message = $('productFormMessage');
+    button.disabled = true;
+    button.textContent = 'Menyimpan...';
     try {
       if (id) {
-        updateLocalProduct(id, payload);
-        $('productFormMessage').textContent = 'Perubahan barang tersimpan pada perangkat ini.';
+        await updateLocalProduct(id, payload);
+        message.textContent = window.NAGA_REMOTE_ITEMS_READY
+          ? 'Perubahan berhasil disimpan ke kalender bersama.'
+          : 'Perubahan barang tersimpan pada perangkat ini.';
       } else {
-        addProduct(payload);
-        $('productFormMessage').textContent = 'Barang berhasil ditambahkan pada perangkat ini.';
+        await addProduct(payload);
+        message.textContent = window.NAGA_REMOTE_ITEMS_READY
+          ? 'Barang berhasil ditambahkan dan dibagikan ke seluruh perangkat.'
+          : 'Barang berhasil ditambahkan pada perangkat ini.';
       }
       $('productRecordId').value = '';
       $('productForm').reset();
       $('productFormTitle').textContent = 'Tambah barang';
-      $('saveProductButton').textContent = 'Simpan barang';
       renderAll();
       window.NagaNotifications?.schedule(readItems(), { requestPermission: false })
         .catch((error) => console.warn('Gagal memperbarui pengingat', error));
     } catch (error) {
-      $('productFormMessage').textContent = error.message || 'Data gagal disimpan.';
+      message.textContent = error.message || 'Data gagal disimpan.';
+    } finally {
+      button.disabled = false;
+      button.textContent = $('productRecordId').value ? 'Simpan perubahan' : 'Simpan barang';
     }
   });
 
