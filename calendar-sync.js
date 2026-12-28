@@ -62,7 +62,7 @@ async function syncSharedEventsToDeviceCalendar(items) {
   const calendars = available.result || [];
   const googleCalendar = calendars.find(calendar =>
     /google/i.test(calendar.accountName || '') ||
-    /gmail\\.com/i.test(calendar.ownerAccount || '')
+    /gmail\.com/i.test(calendar.ownerAccount || '')
   );
   let defaultCalendar = null;
   try {
