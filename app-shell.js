@@ -565,13 +565,13 @@
   assistantPanel.setAttribute('aria-label','Asisten Naga - panduan fitur');
 
   const assistantHead = make('div','assistant-head');
-  const assistantTitle = make('strong','','✦ Asisten Naga');
+  const assistantTitle = make('strong','','✦ Asisten AI Naga');
   const assistantClose = make('button','assistant-close','×');
   assistantClose.type = 'button';
   assistantClose.setAttribute('aria-label','Tutup Asisten Naga');
   assistantHead.append(assistantTitle,assistantClose);
 
-  const assistantSubtitle = make('p','assistant-subtitle','Pilih pertanyaan di bawah. Saya akan menjelaskan fungsi dan langkahnya, lalu membuka halaman yang berkaitan.');
+  const assistantSubtitle = make('p','assistant-subtitle','Pilih pertanyaan yang paling sesuai. Asisten menjelaskan fungsi, memberi langkah, dan dapat membuka halaman terkait.');
   const assistantSearch = make('input','assistant-search');
   assistantSearch.type = 'search';
   assistantSearch.placeholder = 'Cari bantuan, misalnya notifikasi atau produk…';
@@ -579,7 +579,8 @@
   const assistantChoices = make('div','assistant-choices');
   const assistantAnswer = make('div');
   assistantAnswer.id = 'nagaAssistantAnswer';
-  assistantPanel.append(assistantHead,assistantSubtitle,assistantSearch,assistantChoices,assistantAnswer);
+  const assistantFootnote = make('p','assistant-note','Panduan interaktif ini berjalan langsung di aplikasi dan disusun dari fitur Naga Swalayan. Jawaban generatif bebas memerlukan layanan model AI terpisah.');
+  assistantPanel.append(assistantHead,assistantSubtitle,assistantSearch,assistantChoices,assistantAnswer,assistantFootnote);
   document.body.append(assistantFab,assistantPanel);
 
   function showAssistantAnswer(topic) {
