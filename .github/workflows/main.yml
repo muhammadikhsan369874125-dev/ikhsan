@@ -105,18 +105,21 @@ jobs:
           import re
           manifest = Path("android/app/src/main/AndroidManifest.xml")
           xml = manifest.read_text()
-          match = re.search(r"<application\b[^>]*>", xml, flags=re.S)
-          if not match:
+          start = xml.find("<application")
+          if start < 0:
               raise SystemExit("Android application manifest tag not found.")
-          tag = match.group(0)
+          end = xml.find(">", start)
+          if end < 0:
+              raise SystemExit("Android application manifest opening tag is incomplete.")
+          tag = xml[start:end + 1]
           for attribute in ("icon", "roundIcon"):
-              pattern = rf'android:{attribute}="[^"]*"'
               value = f'android:{attribute}="@drawable/naga_launcher"'
+              pattern = rf'android:{attribute}="[^"]*"'
               if re.search(pattern, tag):
                   tag = re.sub(pattern, value, tag, count=1)
               else:
                   tag = tag[:-1] + " " + value + ">"
-          xml = xml[:match.start()] + tag + xml[match.end():]
+          xml = xml[:start] + tag + xml[end + 1:]
           manifest.write_text(xml)
           print("Naga Swalayan launcher icon configured.")
           PYICON
