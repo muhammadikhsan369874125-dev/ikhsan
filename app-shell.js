@@ -313,6 +313,7 @@
     body[data-theme="dark"] .status-pill.is-done,body[data-theme="dark"] .tag.done{background:#123b2d!important;color:#8ce0b5!important}
     body[data-theme="dark"] .status-pill.is-open,body[data-theme="dark"] .tag.due{background:#48291f!important;color:#ffc29f!important}
     body[data-theme="dark"] footer{color:#7f8aa0}
+    @media(max-width:420px){.topbar{gap:6px}.brand img{width:78px}.theme-toggle{min-width:32px;padding:6px 7px}.calendar-link{max-width:76px;font-size:10px;line-height:1.15;text-align:right}#sessionName{font-size:10px}#logoutButton{padding:5px 7px}}
   `;
   document.head.append(themeStyle);
 
