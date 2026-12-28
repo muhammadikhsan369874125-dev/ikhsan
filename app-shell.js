@@ -538,6 +538,8 @@
     .assistant-answer ol{padding-left:20px;margin:8px 0}
     .assistant-answer li{font-size:12px;line-height:1.55;margin:5px 0;color:var(--ink)}
     .assistant-answer .assistant-actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
+    .assistant-actions .btn.primary{background:var(--navy)!important;color:var(--white)!important;border:1px solid var(--navy)!important;box-shadow:0 2px 7px #0002}
+    .assistant-actions .btn.primary:active{filter:brightness(.92)}
     .assistant-note{font-size:10px;line-height:1.45;color:var(--muted);margin:12px 1px 0}
     @media(max-width:420px){.assistant-panel{right:8px;bottom:calc(150px + env(safe-area-inset-bottom,0px));width:calc(100vw - 16px);padding:13px}.assistant-fab{right:12px;bottom:calc(98px + env(safe-area-inset-bottom,0px))}}
   `;
