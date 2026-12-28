@@ -38,7 +38,10 @@
     if (key.includes('keju') || key.includes('cheese')) return 'Keju';
     if (key.includes('butter') || key.includes('mentega')) return 'Butter';
     if (key.includes('yogurt') || key.includes('yoghurt')) return 'Yogurt';
-    if (key.includes('susu') || key.includes('milk')) return 'Susu';
+    if (key.includes('susu') || key.includes('milk') || /\\bmilk life\\b/i.test(raw)) return 'Susu';
+    if (/\\b(kimbo|vigo|sausage)\\b/i.test(raw)) return 'Sosis / Bakso';
+    if (/\\b(cedea|seafood king)\\b/i.test(raw)) return 'Frozen Food';
+    if (/\\barla\\b/i.test(raw)) return 'Keju';
     return raw.replace(/\s+/g, ' ');
   }
 
@@ -289,6 +292,74 @@
     .profile-edit-form input{width:100%;padding:12px;border:1px solid #dce2eb;border-radius:9px;font:14px system-ui}
     @media(min-width:760px){.category-overview{grid-template-columns:repeat(4,minmax(0,1fr))}.module-page{padding-top:28px}.bottom-nav{bottom:12px;border-radius:18px}}
     @media(max-width:420px){.module-page{padding-left:13px;padding-right:13px}.bottom-nav button{font-size:9px}.bottom-nav .nav-icon{font-size:19px}.form-grid{grid-template-columns:1fr}.form-field.full{grid-column:auto}}
+    /* Accessible, consistent dark theme across every application module. */
+    body[data-theme="dark"]{
+      color-scheme:dark;
+      --naga-navy:#e5edff;--naga-red:#ff7b83;--naga-ink:#e6edf7;
+      --naga-muted:#a6b2c5;--naga-line:#334155;--naga-bg:#0b1220;
+      --navy:#e5edff;--blue:#9bb5ff;--red:#ff7b83;--ink:#e6edf7;
+      --muted:#a6b2c5;--line:#334155;--bg:#0b1220;--white:#151f30;
+      background:var(--bg);color:var(--ink)
+    }
+    body[data-theme="dark"] .topbar,
+    body[data-theme="dark"] .module-card,
+    body[data-theme="dark"] .profile-hero,
+    body[data-theme="dark"] #profileScreen #changePinBox,
+    body[data-theme="dark"] #profileScreen #profileCard,
+    body[data-theme="dark"] .profile-edit-form{
+      background:#151f30!important;border-color:#334155!important;color:#e6edf7!important
+    }
+    body[data-theme="dark"] .module-heading h1,
+    body[data-theme="dark"] .module-card h2,
+    body[data-theme="dark"] #sessionName,
+    body[data-theme="dark"] .profile-hero strong,
+    body[data-theme="dark"] #profileScreen h2,
+    body[data-theme="dark"] #profileScreen h3{color:#e5edff!important}
+    body[data-theme="dark"] .module-heading p,
+    body[data-theme="dark"] .module-card>p,
+    body[data-theme="dark"] .muted,
+    body[data-theme="dark"] .agenda-dates,
+    body[data-theme="dark"] .profile-hero span{color:#a6b2c5!important}
+    body[data-theme="dark"] .bottom-nav{
+      background:#111b2bf2;border-color:#334155;box-shadow:0 -8px 30px #0008
+    }
+    body[data-theme="dark"] .bottom-nav button{color:#a6b2c5}
+    body[data-theme="dark"] .bottom-nav button.active{color:#ff9ba1;background:#38212b}
+    body[data-theme="dark"] .bottom-nav button.active:after{background:#ff7b83}
+    body[data-theme="dark"] .category-tile{background:#1b2940;border-color:#40516b}
+    body[data-theme="dark"] .category-tile strong{color:#c8d5ff!important}
+    body[data-theme="dark"] .category-tile span{color:#f1f5fb!important}
+    body[data-theme="dark"] .form-field label,
+    body[data-theme="dark"] .profile-edit-form label{color:#cbd5e1}
+    body[data-theme="dark"] .form-field input,
+    body[data-theme="dark"] .form-field select,
+    body[data-theme="dark"] .form-field textarea,
+    body[data-theme="dark"] #profileScreen #changePinBox input,
+    body[data-theme="dark"] .profile-edit-form input{
+      background:#0d1727!important;border-color:#40516b!important;color:#f1f5fb!important
+    }
+    body[data-theme="dark"] .btn.secondary{background:#26354c!important;color:#e5edff!important;border-color:#40516b!important}
+    body[data-theme="dark"] .status-pill.is-done{background:#123b31;color:#8de0b4}
+    body[data-theme="dark"] .status-pill.is-open{background:#482b1d;color:#ffc08a}
+    body[data-theme="dark"] .sync-note{background:#3c321b;color:#f6d58a}
+    body[data-theme="dark"] .assistant-panel{background:#151f30;color:#e6edf7;border-color:#40516b}
+    body[data-theme="dark"] .assistant-head strong,
+    body[data-theme="dark"] .assistant-choice strong,
+    body[data-theme="dark"] .assistant-answer h3{color:#e5edff}
+    body[data-theme="dark"] .assistant-choice,
+    body[data-theme="dark"] .assistant-answer{background:#0d1727;border-color:#40516b;color:#e6edf7}
+    body[data-theme="dark"] .assistant-choice span,
+    body[data-theme="dark"] .assistant-subtitle,
+    body[data-theme="dark"] .assistant-note{color:#a6b2c5}
+    body[data-theme="dark"] .assistant-answer p,
+    body[data-theme="dark"] .assistant-answer li{color:#e6edf7}
+    body[data-theme="dark"] .assistant-search{background:#0d1727;border-color:#40516b;color:#f1f5fb}
+    body[data-theme="dark"] #profileScreen{background:#0b1220!important;color:#e6edf7!important}
+    body[data-theme="dark"] #profileScreen #changePinBox p,
+    body[data-theme="dark"] #profileScreen>p{color:#a6b2c5!important}
+    body[data-theme="dark"] #profileScreen .profile-field-value{color:#f1f5fb!important}
+    body[data-theme="dark"] #profileScreen .profile-field-label{color:#a6b2c5!important}
+
   `;
   const style = make('style');
   style.id = 'naga-app-shell-style';
