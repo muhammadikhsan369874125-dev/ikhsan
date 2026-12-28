@@ -37,6 +37,9 @@
   }
 
   function readItems() {
+    if (window.NAGA_REMOTE_ITEMS_READY && Array.isArray(window.NAGA_REMOTE_ITEMS)) {
+      return window.NAGA_REMOTE_ITEMS.map(item => ({ ...item }));
+    }
     const seed = Array.isArray(window.NAGA_SEED?.events)
       ? window.NAGA_SEED.events : [];
     const saved = readStore();
@@ -92,15 +95,28 @@
     localStorage.setItem(LOG_KEY, JSON.stringify(logs.slice(0, 100)));
   }
 
-  function setHandled(id, done) {
+  async function setHandled(id, done) {
     const list = readItems();
     const item = list.find((entry) => String(entry.id) === String(id));
     if (!item) throw new Error('Barang tidak ditemukan.');
+    if (window.NAGA_REMOTE_ITEMS_READY) {
+      if (!done) throw new Error('Status penanganan yang sudah dikonfirmasi tidak dapat dibatalkan oleh staf.');
+      if (item.done) return;
+      if (typeof window.NAGA_MARK_HANDLED !== 'function') {
+        throw new Error('Layanan kalender bersama belum siap.');
+      }
+      await window.NAGA_MARK_HANDLED(item);
+      addLog(item, true);
+      renderAll();
+      return;
+    }
     item.done = !!done;
     writeItems(list);
     addLog(item, item.done);
     renderAll();
   }
+
+  window.addEventListener('naga:shared-calendar', () => renderAll());
 
   function addProduct(payload) {
     const list = readItems();
@@ -436,10 +452,23 @@
         item.done ? 'Selesai' : 'Tandai selesai'
       );
       action.type = 'button';
-      action.addEventListener('click', () => {
-        setHandled(item.id, !item.done);
-        action.textContent = item.done ? 'Tandai selesai' : 'Selesai';
+      action.disabled = !!item.done;
+      action.addEventListener('click', async () => {
+        action.disabled = true;
+        try {
+          await setHandled(item.id, true);
+        } catch (error) {
+          action.disabled = false;
+          window.alert(error.message || 'Gagal menyimpan penanganan.');
+        }
       });
+      if (item.done && item.handlerName) {
+        detail.append(make('span', 'agenda-dates',
+          'Dikonfirmasi oleh ' + item.handlerName + ' · ' +
+          new Intl.DateTimeFormat('id-ID', { dateStyle: 'medium', timeStyle: 'short' })
+            .format(new Date(item.confirmedAt))
+        ));
+      }
       row.append(detail, action);
       list.append(row);
     });
