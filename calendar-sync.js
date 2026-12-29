@@ -1,7 +1,7 @@
 import { CapacitorCalendar } from '@capgo/capacitor-calendar';
 import { LocalNotifications } from '@capacitor/local-notifications';
 
-const CHANNEL_ID = 'naga-alerts-v261';
+const CHANNEL_ID = 'exp-management-alerts-v281';
 const OWNED_IDS_KEY = 'naga-notification-ids-v261';
 const MAX_FUTURE_NOTIFICATIONS = 450;
 const HORIZON_DAYS = 730;
@@ -22,7 +22,7 @@ async function readCalendarEvents() {
     .filter(event => {
       const title = String(event.title || '');
       const description = String(event.description || '');
-      return !/^Naga Swalayan · Expired Management/i.test(description) &&
+      return !/^(?:Naga Swalayan · Expired Management|Exp Management · Product Expiry Control)/i.test(description) &&
         !/^(Tindakan Produk|Expired Produk) ·/i.test(title);
     })
     .map(event => ({
@@ -109,7 +109,7 @@ async function syncSharedEventsToDeviceCalendar(items) {
           ? 'Tindakan Produk · ' + title
           : 'Expired Produk · ' + title,
         description: [
-          'Naga Swalayan · Expired Management',
+          'Exp Management · Product Expiry Control',
           'Produk: ' + title,
           'Kategori: ' + String(item.category || 'Lainnya'),
           'Status: ' + (item.done ? 'Sudah ditangani' : 'Belum ditangani'),
@@ -245,7 +245,7 @@ function readOwnedIds() {
 async function ensureNotificationChannel() {
   await LocalNotifications.createChannel({
     id: CHANNEL_ID,
-    name: 'Pengingat Produk Naga Swalayan',
+    name: 'Pengingat Produk Exp Management',
     description: 'Pengingat jadwal tindakan dan tanggal kedaluwarsa produk.',
     importance: 4,
     sound: 'naga_notification.wav',
@@ -384,7 +384,7 @@ async function sendTestNotification() {
   const result = await LocalNotifications.schedule({
     notifications: [{
       id: 2147000000,
-      title: 'Tes Notifikasi Naga Swalayan',
+      title: 'Tes Notifikasi Exp Management',
       body: 'Jika pesan ini muncul, notifikasi lokal aplikasi sudah berfungsi.',
       channelId: CHANNEL_ID,
       foreground: true,
