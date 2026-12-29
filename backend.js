@@ -1,5 +1,7 @@
 
 import { createClient } from '@supabase/supabase-js';
+import { validateProductFormPayload } from './product-validation.mjs';
+import { readSharedCalendarCache, writeSharedCalendarCache } from './shared-calendar-cache.mjs';
 import './app-shell.js';
 
 const SUPABASE_URL = 'https://iaqbssfbjnjofndxoicx.supabase.co';
@@ -12,7 +14,334 @@ const supabase = createClient(SUPABASE_URL, SUPABASE_ANON_KEY, {
     detectSessionInUrl: true
   }
 });
+
 window.NAGA_SUPABASE = supabase;
+
+let sharedChannel = null;
+let sharedRefreshInFlight = false;
+
+function dateToIso(value) {
+  if (!value) return null;
+  return /^\d{4}-\d{2}-\d{2}$/.test(value)
+    ? new Date(value + 'T00:00:00.000Z').toISOString()
+    : value;
+}
+
+function normalizeProductCategory(value, title = '', description = '') {
+  const raw = String(value || '').normalize('NFKC').trim();
+  const key = raw.toLocaleLowerCase('id-ID').replace(/[\s._-]+/g, '');
+  const source = (String(title) + ' ' + String(description)).toLocaleLowerCase('id-ID');
+  if (key.includes('telur') || key === 'egg' || key === 'eggs' || source.includes('telur') || source.includes('egg')) return 'Telur';
+  if (key.includes('sosis') || key.includes('bakso') || /\b(kimbo|vigo|sb)\b/i.test(source) || source.includes('sausage')) return 'Sosis / Bakso';
+  if (key.includes('frozen') || key.includes('beku') || /\b(cedea|seafoodking)\b/i.test(source)) return 'Frozen Food';
+  if (key.includes('keju') || key.includes('cheese') || /\barla\b/i.test(source)) return 'Keju';
+  if (key.includes('butter') || key.includes('mentega')) return 'Butter';
+  if (key.includes('yogurt') || key.includes('yoghurt')) return 'Yogurt';
+  if (key.includes('susu') || key.includes('milk') || /\bmilk life\b/i.test(source)) return 'Susu';
+  return '';
+}
+
+function isProductCalendarRow(row) {
+  const payload = row?.payload || {};
+  const description = String(payload.description || '');
+  const title = String(row?.title || '');
+  if (/^(?:Naga Swalayan · Expired Management|Exp Management · Product Expiry Control)/i.test(description)) return false;
+  if (/^(Tindakan Produk|Expired Produk) ·/i.test(title)) return false;
+  const category = normalizeProductCategory(payload.category, title, description);
+  const isManualProduct = payload.source === 'naga_app_manual_product';
+  const hasProductIntent = isManualProduct || /(expired|penarikan|promo|cek exp|alert)/i.test(title);
+  const hasProductDate = !!(payload.expiryDate || payload.actionDate || row?.starts_at || row?.ends_at);
+  return !!category && hasProductIntent && hasProductDate;
+}
+
+async function fetchAllSharedCalendarRows() {
+  const pageSize = 500;
+  const all = [];
+  for (let offset = 0; ; offset += pageSize) {
+    const { data, error } = await supabase
+      .from('calendar_events')
+      .select('id,external_id,title,starts_at,ends_at,payload,synced_at')
+      .order('starts_at', { ascending: true })
+      .range(offset, offset + pageSize - 1);
+    if (error) throw error;
+    all.push(...(data || []));
+    if (!data || data.length < pageSize) break;
+  }
+  return all;
+}
+
+function useCachedSharedItemsOrThrow(error) {
+  let cache = null;
+  try {
+    cache = readSharedCalendarCache(window.localStorage);
+  } catch {
+    cache = null;
+  }
+  if (!cache) throw error;
+
+  window.NAGA_REMOTE_ITEMS = cache.items;
+  window.NAGA_REMOTE_ITEMS_READY = true;
+  window.NAGA_SHARED_DATA_STALE = true;
+
+  const notice = document.getElementById('notice');
+  if (notice) {
+    const savedAt = Date.parse(cache.savedAt);
+    const label = Number.isFinite(savedAt)
+      ? new Intl.DateTimeFormat('id-ID', { dateStyle: 'short', timeStyle: 'short' }).format(new Date(savedAt))
+      : 'waktu sebelumnya';
+    notice.dataset.sharedDataState = 'stale';
+    notice.textContent = `Koneksi terbatas: menampilkan data tersimpan (${label}). Perubahan dikunci sampai koneksi pulih.`;
+  }
+
+  window.dispatchEvent(new CustomEvent('naga:shared-calendar', {
+    detail: { items: cache.items, stale: true }
+  }));
+  console.warn('Shared calendar offline; using the last saved local snapshot.', error);
+  return cache.items;
+}
+
+async function loadSharedCalendar() {
+  let events;
+  try {
+    events = await fetchAllSharedCalendarRows();
+  } catch (error) {
+    return useCachedSharedItemsOrThrow(error);
+  }
+
+  // Seed the shared database once, from the admin device, only when it is truly empty.
+  try {
+    if (
+      (!events || events.length === 0) &&
+      window.NAGA_SESSION?.role === 'admin' &&
+      Array.isArray(window.NAGA_SEED?.events) &&
+      window.NAGA_SEED.events.length
+    ) {
+      await syncSharedCalendar(window.NAGA_SEED.events, { skipReload: true });
+      const seeded = await supabase
+        .from('calendar_events')
+        .select('id,external_id,title,starts_at,ends_at,payload')
+        .order('starts_at', { ascending: true });
+      if (seeded.error) throw seeded.error;
+      events = seeded.data || [];
+    }
+  } catch (error) {
+    return useCachedSharedItemsOrThrow(error);
+  }
+
+  let handling;
+  try {
+    const result = await supabase.rpc('get_handling_activity');
+    if (result.error) throw result.error;
+    handling = result.data;
+  } catch (error) {
+    return useCachedSharedItemsOrThrow(error);
+  }
+
+  const handledByEvent = new Map(
+    (handling || []).map(row => [String(row.event_id), row])
+  );
+
+  const eligibleRows = (events || []).filter(isProductCalendarRow);
+  const deduplicated = new Map();
+  for (const row of eligibleRows) {
+    const payload = row.payload || {};
+    const category = normalizeProductCategory(payload.category, row.title, payload.description);
+    const actionDate = payload.actionDate || (row.starts_at || '').slice(0, 10);
+    const expiryDate = payload.expiryDate || (row.ends_at || '').slice(0, 10);
+    const fingerprint = [
+      String(row.title || '').toLocaleLowerCase('id-ID').replace(/^(penarikan|promo|cek expired|exp|alert)[^:—-]*[:—-]\s*/i, '').replace(/\s+/g, ' ').trim(),
+      category, actionDate, expiryDate
+    ].join('|');
+    const record = handledByEvent.get(String(row.id));
+    const existing = deduplicated.get(fingerprint);
+    if (!existing) {
+      deduplicated.set(fingerprint, { row, payload, category, actionDate, expiryDate, record });
+    } else if (record && !existing.record) {
+      // Keep the canonical event ID aligned with the handling record so status stays durable.
+      deduplicated.set(fingerprint, { row, payload, category, actionDate, expiryDate, record });
+    }
+  }
+
+  let items;
+  if (deduplicated.size) {
+    items = [...deduplicated.values()].map(({ row, payload, category, actionDate, expiryDate, record }) => ({
+      id: row.external_id,
+      remoteEventId: row.id,
+      title: row.title,
+      category,
+      actionDate,
+      expiryDate,
+      description: payload.description || '',
+      url: payload.url || '',
+      done: !!record,
+      handlerName: record?.handler_name || '',
+      confirmedAt: record?.confirmed_at || '',
+      source: 'Supabase shared calendar'
+    }));
+  } else {
+    items = (window.NAGA_SEED?.events || [])
+      .filter(item => normalizeProductCategory(item.category, item.title, item.description))
+      .map(item => ({
+        ...item,
+        category: normalizeProductCategory(item.category, item.title, item.description),
+        remoteEventId: null,
+        done: false,
+        handlerName: '',
+        confirmedAt: '',
+        source: 'Snapshot awal — menunggu sinkronisasi admin'
+      }));
+  }
+
+  window.NAGA_REMOTE_ITEMS = items;
+  window.NAGA_REMOTE_ITEMS_READY = true;
+  window.NAGA_SHARED_DATA_STALE = false;
+  try {
+    if (!writeSharedCalendarCache(window.localStorage, items)) {
+      console.warn('Shared calendar loaded but local cache could not be saved.');
+    }
+  } catch (error) {
+    console.warn('Shared calendar loaded but local cache could not be saved.', error);
+  }
+
+  const notice = document.getElementById('notice');
+  if (notice?.dataset.sharedDataState === 'stale') {
+    notice.dataset.sharedDataState = 'fresh';
+    notice.textContent = 'Koneksi pulih. Data kalender bersama terbaru berhasil dimuat.';
+  }
+
+  window.dispatchEvent(new CustomEvent('naga:shared-calendar', {
+    detail: { items, stale: false }
+  }));
+  return items;
+}
+
+async function syncSharedCalendar(items, options = {}) {
+  if (window.NAGA_SESSION?.role !== 'admin') {
+    throw new Error('Hanya Admin yang boleh memperbarui kalender bersama.');
+  }
+  if (window.NAGA_SHARED_DATA_STALE) {
+    throw new Error('Data yang tampil berasal dari cache terakhir. Hubungkan internet dan muat ulang sebelum menyinkronkan.');
+  }
+  if (!Array.isArray(items) || !items.length) {
+    throw new Error('Tidak ada data kalender untuk disinkronkan.');
+  }
+
+  const rows = items
+    .filter(item => item && (item.id || item.external_id) && item.title &&
+      normalizeProductCategory(item.category, item.title, item.description) &&
+      !/^(?:Naga Swalayan · Expired Management|Exp Management · Product Expiry Control)/i.test(String(item.description || '')) &&
+      !/^(Tindakan Produk|Expired Produk) ·/i.test(String(item.title || '')) &&
+      /(expired|penarikan|promo|cek exp|alert)/i.test(String(item.title || '')) &&
+      (item.actionDate || item.expiryDate || item.starts_at || item.ends_at))
+    .map(item => ({
+      external_id: String(item.id || item.external_id),
+      title: String(item.title || 'Produk tanpa nama').slice(0, 300),
+      starts_at: dateToIso(item.actionDate || item.starts_at),
+      ends_at: dateToIso(item.expiryDate || item.ends_at),
+      synced_at: new Date().toISOString(),
+      payload: {
+        category: normalizeProductCategory(item.category, item.title, item.description),
+        actionDate: item.actionDate || (item.starts_at || '').slice(0, 10),
+        expiryDate: item.expiryDate || (item.ends_at || '').slice(0, 10),
+        description: String(item.description || '').slice(0, 1000),
+        url: item.url || ''
+      }
+    }));
+  if (!rows.length) throw new Error('Tidak ada data produk valid untuk disinkronkan.');
+
+  const { error } = await supabase
+    .from('calendar_events')
+    .upsert(rows, { onConflict: 'external_id' });
+  if (error) throw error;
+  return options.skipReload ? rows : loadSharedCalendar();
+}
+
+async function saveSharedProduct(item) {
+  if (window.NAGA_SESSION?.role !== 'admin') {
+    throw new Error('Hanya Admin yang boleh menambah atau mengubah data kalender bersama.');
+  }
+  if (window.NAGA_SHARED_DATA_STALE) {
+    throw new Error('Data yang tampil berasal dari cache terakhir. Hubungkan internet dan muat ulang sebelum menyimpan perubahan.');
+  }
+  const id = String(item?.id || '');
+  if (!id) throw new Error('ID produk wajib tersedia.');
+  const fields = validateProductFormPayload(item);
+  const { title, actionDate, expiryDate, description } = fields;
+  const category = normalizeProductCategory(fields.category, title, description);
+  if (!category) throw new Error('Pilih kategori produk yang tersedia.');
+
+  const { error } = await supabase.from('calendar_events').upsert({
+    external_id: id,
+    title: title.slice(0, 300),
+    starts_at: dateToIso(actionDate),
+    ends_at: dateToIso(expiryDate),
+    synced_at: new Date().toISOString(),
+    payload: {
+      category,
+      actionDate,
+      expiryDate,
+      description: description.slice(0, 1000),
+      source: 'naga_app_manual_product',
+      url: item.url || ''
+    }
+  }, { onConflict: 'external_id' });
+  if (error) throw error;
+  await loadSharedCalendar();
+}
+
+async function markSharedHandled(item) {
+  if (window.NAGA_SHARED_DATA_STALE) {
+    throw new Error('Data yang tampil berasal dari cache terakhir. Hubungkan internet dan muat ulang sebelum konfirmasi penanganan.');
+  }
+  if (!item?.remoteEventId) {
+    throw new Error('Agenda ini belum tersinkron ke kalender bersama. Minta Admin menyinkronkan kalender.');
+  }
+  const userId = window.NAGA_SESSION?.userId;
+  if (!userId) throw new Error('Sesi login tidak ditemukan.');
+
+  const { error } = await supabase.from('handling_records').insert({
+    event_id: item.remoteEventId,
+    handled_by: userId,
+    status: 'handled'
+  });
+  if (error && error.code !== '23505') throw error;
+  await loadSharedCalendar();
+}
+
+window.NAGA_REFRESH_SHARED_DATA = loadSharedCalendar;
+window.NAGA_SYNC_CALENDAR = syncSharedCalendar;
+window.NAGA_SAVE_PRODUCT = saveSharedProduct;
+window.NAGA_MARK_HANDLED = markSharedHandled;
+
+function startSharedRealtime() {
+  if (sharedChannel) supabase.removeChannel(sharedChannel);
+  sharedChannel = supabase
+    .channel('naga-shared-calendar')
+    .on('postgres_changes', {
+      event: '*', schema: 'public', table: 'calendar_events'
+    }, () => {
+      if (!sharedRefreshInFlight) {
+        sharedRefreshInFlight = true;
+        loadSharedCalendar()
+          .catch(error => console.error('Shared calendar refresh failed:', error))
+          .finally(() => { sharedRefreshInFlight = false; });
+      }
+    })
+    .on('postgres_changes', {
+      event: '*', schema: 'public', table: 'handling_records'
+    }, () => {
+      if (!sharedRefreshInFlight) {
+        sharedRefreshInFlight = true;
+        loadSharedCalendar()
+          .catch(error => console.error('Handling refresh failed:', error))
+          .finally(() => { sharedRefreshInFlight = false; });
+      }
+    })
+    .subscribe(status => {
+      if (status === 'SUBSCRIBED') loadSharedCalendar()
+        .catch(error => console.error('Initial shared data load failed:', error));
+    });
+}
 
 const form = document.getElementById('authCard');
 const message = document.getElementById('authMessage');
@@ -51,7 +380,7 @@ function createProfileScreen() {
   title.textContent = 'Profil Pengguna';
 
   const description = document.createElement('p');
-  description.textContent = 'Informasi akun Naga Swalayan';
+  description.textContent = 'Informasi akun Exp Management';
 
   const card = document.createElement('div');
   Object.assign(card.style, {
@@ -214,7 +543,7 @@ card.appendChild(adminStaffButton);
 
       try {
         const { data, error } =
-          await supabase.functions.invoke('change-pin', {
+          await supabase.functions.invoke('change-pin-', {
             body: {
               current_pin: currentPin,
               new_pin: newPin
@@ -271,8 +600,12 @@ card.appendChild(adminStaffButton);
   });
 
   backButton.addEventListener('click', () => {
-    screen.hidden = true;
-    document.body.classList.add('authenticated');
+    if (typeof window.NAGA_SWITCH_TAB === 'function') {
+      window.NAGA_SWITCH_TAB('home');
+    } else {
+      screen.hidden = true;
+      document.body.classList.add('authenticated');
+    }
   });
 
   screen.append(title, description, card, backButton);
@@ -322,7 +655,7 @@ function addProfileButton() {
     if (!currentProfile) return;
 
     updateProfileScreen(currentProfile);
-    document.body.classList.remove('authenticated');
+    document.body.classList.add('authenticated');
     document.getElementById('profileScreen').hidden = false;
   });
 
@@ -534,6 +867,55 @@ const showSession = async (session) => {
   }
 
   addProfileButton();
+  try {
+    await loadSharedCalendar();
+    startSharedRealtime();
+
+    // Each user/device gets the same schedule after signing in. Android permission is per device.
+    const notificationAskKey = 'naga-notification-permission-asked-v1';
+    if (window.NagaNotifications && !localStorage.getItem(notificationAskKey)) {
+      try {
+        const result = await window.NagaNotifications.schedule(
+          window.NAGA_REMOTE_ITEMS || [],
+          { requestPermission: true }
+        );
+        localStorage.setItem(notificationAskKey, '1');
+        if (result?.skipped) {
+          console.info('Notifikasi belum diizinkan pada perangkat ini.');
+        }
+      } catch (notificationError) {
+        console.warn('Permintaan izin notifikasi gagal:', notificationError);
+      }
+    }
+
+    // Offer calendar access once per device, then keep its personal calendar in sync via Realtime.
+    const calendarSyncAskKey = 'naga-calendar-sync-first-login-v1';
+    if (
+      window.NagaCalendar?.syncSharedEvents &&
+      !localStorage.getItem(calendarSyncAskKey)
+    ) {
+      localStorage.setItem(calendarSyncAskKey, '1');
+      window.NagaCalendar.syncSharedEvents(window.NAGA_REMOTE_ITEMS || [])
+        .then(result => {
+          const notice = document.getElementById('notice');
+          if (notice) {
+            notice.textContent =
+              `Kalender pribadi tersinkron: ${result.created} agenda baru, ${result.updated} diperbarui. Kalender ini akan mengikuti perubahan data bersama.`;
+          }
+        })
+        .catch(calendarError => {
+          console.info('Sinkronisasi kalender pribadi belum diizinkan; pengguna dapat mencoba lagi dari Update Barang.', calendarError);
+          const notice = document.getElementById('notice');
+          if (notice) {
+            notice.textContent =
+              'Akses kalender pribadi belum diberikan. Buka Update Barang → Hubungkan kalender perangkat ini untuk mencoba lagi.';
+          }
+        });
+    }
+  } catch (error) {
+    console.error('Gagal memuat kalender bersama:', error);
+    message.textContent = 'Login berhasil, tetapi kalender bersama gagal dimuat: ' + error.message;
+  }
 };
 
 form?.addEventListener('submit', async (event) => {
@@ -544,6 +926,12 @@ form?.addEventListener('submit', async (event) => {
 
   const pin =
     document.getElementById('loginPin').value;
+
+  if (!/^[0-9]{6}$/.test(pin)) {
+    message.textContent = 'PIN harus tepat 6 angka.';
+    document.getElementById('loginPin').focus();
+    return;
+  }
 
   submit.disabled = true;
   submit.textContent = 'Memeriksa...';

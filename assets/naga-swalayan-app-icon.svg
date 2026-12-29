@@ -1,0 +1,58 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" role="img" aria-labelledby="title desc">
+<title id="title">Exp Management</title>
+<desc id="desc">Ikon kalender, daftar pemeriksaan, dan perisai centang untuk manajemen tanggal kedaluwarsa.</desc>
+<defs>
+  <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+    <stop offset="0" stop-color="#08142d"/><stop offset=".55" stop-color="#07102a"/><stop offset="1" stop-color="#090b2b"/>
+  </linearGradient>
+  <linearGradient id="blue" x1="0" y1="0" x2="1" y2="1">
+    <stop offset="0" stop-color="#12e4e8"/><stop offset=".5" stop-color="#12b8ee"/><stop offset="1" stop-color="#3458ff"/>
+  </linearGradient>
+  <linearGradient id="cyan" x1="0" y1="0" x2="1" y2="0">
+    <stop offset="0" stop-color="#10e5e4"/><stop offset="1" stop-color="#11a9fb"/>
+  </linearGradient>
+  <radialGradient id="aura">
+    <stop offset="0" stop-color="#0c7fc9" stop-opacity=".20"/>
+    <stop offset="1" stop-color="#06132b" stop-opacity="0"/>
+  </radialGradient>
+  <filter id="glow" x="-40%" y="-40%" width="180%" height="180%">
+    <feGaussianBlur stdDeviation="3.8" result="blur"/>
+    <feMerge><feMergeNode in="blur"/><feMergeNode in="SourceGraphic"/></feMerge>
+  </filter>
+  <filter id="softGlow" x="-30%" y="-30%" width="160%" height="160%">
+    <feGaussianBlur stdDeviation="10"/>
+  </filter>
+</defs>
+<rect width="512" height="512" rx="112" fill="url(#bg)"/>
+<circle cx="256" cy="255" r="218" fill="url(#aura)"/>
+<circle cx="256" cy="255" r="190" fill="none" stroke="url(#blue)" stroke-width="5" opacity=".12"/>
+<g fill="none" stroke="url(#blue)" stroke-linecap="round" stroke-linejoin="round">
+  <path d="M111 318 A177 177 0 0 1 393 119" stroke-width="5.5" opacity=".95"/>
+  <path d="M401 194 A177 177 0 0 1 118 379" stroke-width="5.5" opacity=".95"/>
+  <path d="M180 87 A211 211 0 0 1 437 210" stroke-width="4" opacity=".85"/>
+  <path d="M78 215 A211 211 0 0 0 331 443" stroke-width="4" opacity=".85"/>
+  <circle cx="128" cy="116" r="13" stroke-width="4"/>
+  <circle cx="386" cy="147" r="12" stroke-width="4"/>
+  <circle cx="386" cy="367" r="12" stroke-width="4"/>
+  <circle cx="143" cy="344" r="12" stroke-width="4"/>
+</g>
+<g filter="url(#glow)" stroke="url(#cyan)" stroke-linecap="round" stroke-linejoin="round" fill="none">
+  <rect x="168" y="151" width="176" height="146" rx="21" stroke-width="5.5" fill="#07152e" fill-opacity=".72"/>
+  <path d="M168 190 H344" stroke-width="5"/>
+  <path d="M205 137 V165 M242 137 V165 M279 137 V165 M316 137 V165" stroke-width="5.5"/>
+  <rect x="190" y="210" width="31" height="29" rx="5" stroke-width="4.5"/>
+  <rect x="240" y="210" width="31" height="29" rx="5" stroke-width="4.5"/>
+  <rect x="290" y="210" width="31" height="29" rx="5" stroke-width="4.5"/>
+  <rect x="190" y="252" width="31" height="29" rx="5" stroke-width="4.5"/>
+  <rect x="240" y="252" width="31" height="29" rx="5" stroke-width="4.5"/>
+  <circle cx="161" cy="329" r="18" stroke-width="4.5"/>
+  <path d="M151 329 L159 337 L172 321" stroke-width="4.5"/>
+  <path d="M196 319 H294 M196 339 H279" stroke-width="4.5"/>
+  <circle cx="161" cy="390" r="18" stroke-width="4.5"/>
+  <path d="M151 390 L159 398 L172 382" stroke-width="4.5"/>
+  <path d="M196 380 H294 M196 400 H267" stroke-width="4.5"/>
+  <path d="M337 292 Q369 319 405 326 V365 Q405 408 365 431 Q325 408 325 365 V326 Q337 321 355 311" stroke-width="5" opacity=".85"/>
+  <path d="M337 304 Q369 330 393 334 V365 Q393 399 365 416 Q337 399 337 365 Z" stroke-width="3.5"/>
+  <path d="M350 366 L362 378 L384 353" stroke-width="5.5"/>
+</g>
+</svg>
