@@ -1,4 +1,4 @@
-name: Build Naga Swalayan APK
+name: Build Exp Management APK
 
 # Keep manual-only until the owner has added the four permanent signing secrets.
 on:
@@ -90,7 +90,7 @@ jobs:
           cat > capacitor.config.json <<'EOF'
           {
             "appId": "com.nagaswalayan.app",
-            "appName": "Naga Swalayan",
+            "appName": "Exp Management",
             "webDir": "www"
           }
           EOF
@@ -124,7 +124,7 @@ jobs:
                   tag = tag[:-1] + " " + value + ">"
           xml = xml[:start] + tag + xml[end + 1:]
           manifest.write_text(xml)
-          print("Naga Swalayan launcher icon configured.")
+          print("Exp Management launcher icon configured.")
           PYICON
 
           # Inject the same signing identity into debug and release variants.
@@ -247,6 +247,6 @@ jobs:
       - name: Simpan APK
         uses: actions/upload-artifact@v4
         with:
-          name: NagaSwalayan-APK-${{ env.APK_VERSION }}
+          name: ExpManagement-APK-${{ env.APK_VERSION }}
           path: android/app/build/outputs/apk/release/app-release.apk
           if-no-files-found: error
