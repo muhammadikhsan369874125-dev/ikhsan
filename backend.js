@@ -380,7 +380,7 @@ function createProfileScreen() {
   title.textContent = 'Profil Pengguna';
 
   const description = document.createElement('p');
-  description.textContent = 'Informasi akun Naga Swalayan';
+  description.textContent = 'Informasi akun Exp Management';
 
   const card = document.createElement('div');
   Object.assign(card.style, {
