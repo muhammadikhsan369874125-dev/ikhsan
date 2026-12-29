@@ -671,7 +671,7 @@ import { validateProductFormPayload } from './product-validation.mjs';
   const assistantChoices = make('div','assistant-choices');
   const assistantAnswer = make('div');
   assistantAnswer.id = 'nagaAssistantAnswer';
-  const assistantFootnote = make('p','assistant-note','Panduan interaktif ini berjalan langsung di aplikasi dan disusun dari fitur Naga Swalayan. Jawaban generatif bebas memerlukan layanan model AI terpisah.');
+  const assistantFootnote = make('p','assistant-note','Panduan interaktif ini berjalan langsung di aplikasi dan disusun dari fitur Exp Management. Jawaban generatif bebas memerlukan layanan model AI terpisah.');
   assistantPanel.append(assistantHead,assistantSubtitle,assistantSearch,assistantChoices,assistantAnswer,assistantFootnote);
   document.body.append(assistantFab,assistantPanel);
 
