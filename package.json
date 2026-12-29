@@ -1,8 +1,8 @@
 {
-  "name": "naga-swalayan-expired-management",
-  "version": "2.5.0",
+  "name": "exp-management",
+  "version": "2.6.0",
   "private": true,
-  "description": "Naga Swalayan Expired Management Android application",
+  "description": "Exp Management Android application",
   "scripts": {
     "build:web": "esbuild calendar-sync.js --bundle --format=iife --outfile=www/calendar-sync.js"
   },
