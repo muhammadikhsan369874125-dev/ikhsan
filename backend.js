@@ -45,7 +45,7 @@ function isProductCalendarRow(row) {
   const payload = row?.payload || {};
   const description = String(payload.description || '');
   const title = String(row?.title || '');
-  if (/^Naga Swalayan · Expired Management/i.test(description)) return false;
+  if (/^(?:Naga Swalayan · Expired Management|Exp Management · Product Expiry Control)/i.test(description)) return false;
   if (/^(Tindakan Produk|Expired Produk) ·/i.test(title)) return false;
   const category = normalizeProductCategory(payload.category, title, description);
   const isManualProduct = payload.source === 'naga_app_manual_product';
@@ -229,7 +229,7 @@ async function syncSharedCalendar(items, options = {}) {
   const rows = items
     .filter(item => item && (item.id || item.external_id) && item.title &&
       normalizeProductCategory(item.category, item.title, item.description) &&
-      !/^Naga Swalayan · Expired Management/i.test(String(item.description || '')) &&
+      !/^(?:Naga Swalayan · Expired Management|Exp Management · Product Expiry Control)/i.test(String(item.description || '')) &&
       !/^(Tindakan Produk|Expired Produk) ·/i.test(String(item.title || '')) &&
       /(expired|penarikan|promo|cek exp|alert)/i.test(String(item.title || '')) &&
       (item.actionDate || item.expiryDate || item.starts_at || item.ends_at))
