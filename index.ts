@@ -12,7 +12,7 @@ Deno.serve(async (req) => {
   try {
     const { username, pin } = await req.json();
     if (typeof username !== "string" || username.trim().length < 3 || username.length > 64 ||
-        typeof pin !== "string" || !/^\d{4}$/.test(pin)) {
+        typeof pin !== "string" || !/^\d{6}$/.test(pin)) {
       return Response.json({ error: "Username atau PIN tidak valid." }, { status: 400, headers: cors });
     }
     const url = Deno.env.get("SUPABASE_URL")!;
