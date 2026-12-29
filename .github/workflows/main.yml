@@ -100,8 +100,15 @@ jobs:
           PY
 
           npm install --save-dev @capacitor/assets
+          test -s assets/logo.svg
+          DEFAULT_ICON_SHA="$(sha256sum android/app/src/main/res/mipmap-hdpi/ic_launcher.png | cut -d' ' -f1)"
           npx capacitor-assets generate --android --iconBackgroundColor '#07152D' --iconBackgroundColorDark '#07152D' --splashBackgroundColor '#07152D' --splashBackgroundColorDark '#07152D'
-          test -s android/app/src/main/res/mipmap-hdpi/ic_launcher.png
+          NEW_ICON_SHA="$(sha256sum android/app/src/main/res/mipmap-hdpi/ic_launcher.png | cut -d' ' -f1)"
+          if [ "$DEFAULT_ICON_SHA" = "$NEW_ICON_SHA" ]; then
+            echo "Ikon launcher tidak berubah; menghentikan build agar ikon bawaan tidak lolos."
+            exit 1
+          fi
+          test -s android/app/src/main/res/mipmap-hdpi/ic_launcher_foreground.png
           grep -q 'Exp Management' android/app/src/main/res/values/strings.xml
           sed -i '/<application/i\    <uses-permission android:name="android.permission.READ_CALENDAR" />' android/app/src/main/AndroidManifest.xml
           mkdir -p www
