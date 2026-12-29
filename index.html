@@ -144,7 +144,7 @@ function persist(){
       if(!parsed||!Array.isArray(parsed.events)||parsed.events.length>2000)throw new Error('Format data tidak sesuai.');
       const clean=parsed.events
         .filter(x=>x&&typeof x.title==='string'&&typeof x.expiryDate==='string')
-        .filter(x=>!/^Naga Swalayan · Expired Management/i.test(String(x.description||''))&&!/^(Tindakan Produk|Expired Produk) ·/i.test(x.title))
+        .filter(x=>!/^(?:Naga Swalayan · Expired Management|Exp Management · Product Expiry Control)/i.test(String(x.description||''))&&!/^(Tindakan Produk|Expired Produk) ·/i.test(x.title))
         .map((x,i)=>({
           id:String(x.id||'import-'+i),
           title:x.title.slice(0,300),
@@ -257,7 +257,7 @@ function getCategory(title, description) {
 const productEvents = events.filter(event => {
   const title = String(event.title || '');
   const description = String(event.description || '');
-  if (/^Naga Swalayan · Expired Management/i.test(description)) return false;
+  if (/^(?:Naga Swalayan · Expired Management|Exp Management · Product Expiry Control)/i.test(description)) return false;
   if (/^(Tindakan Produk|Expired Produk) ·/i.test(title)) return false;
   if (!/(expired|penarikan|promo|cek exp|alert)/i.test(title)) return false;
   return !!getCategory(title, description);
