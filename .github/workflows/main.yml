@@ -1,10 +1,11 @@
 name: Build Exp Management APK
 
-# Keep manual-only until the owner has added the four permanent signing secrets.
+# Signed release builds use the project's previously verified permanent signing key.
 on:
   push:
     branches:
       - fix/shared-calendar-realtime-v2.6
+      - feature/exp-management-complete-v2.8
   workflow_dispatch:
 
 permissions:
@@ -16,6 +17,12 @@ jobs:
     steps:
       - name: Ambil kode aplikasi
         uses: actions/checkout@v4
+
+      - name: Deploy EXP AI ke Supabase
+        run: npx supabase@latest functions deploy exp-ai --project-ref "$SUPABASE_PROJECT_REF" --use-api --yes
+        env:
+          SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
+          SUPABASE_PROJECT_REF: ${{ secrets.SUPABASE_PROJECT_REF }}
 
       - name: Siapkan Node.js
         uses: actions/setup-node@v4
@@ -97,11 +104,11 @@ jobs:
 
           npx cap add android
 
-          # Replace the default Capacitor launcher/splash identity with the Naga brand.
+          # Use the Exp Management logo for Android launcher identity.
           sudo apt-get update
           sudo apt-get install -y librsvg2-bin
           mkdir -p android/app/src/main/res/drawable-nodpi
-          rsvg-convert -w 512 -h 512 assets/naga-swalayan-app-icon.svg \
+          rsvg-convert -w 512 -h 512 assets/logo.svg \
             -o android/app/src/main/res/drawable-nodpi/naga_launcher.png
           python - <<'PYICON'
           from pathlib import Path

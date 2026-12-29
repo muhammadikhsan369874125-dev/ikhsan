@@ -102,6 +102,21 @@ import { validateProductFormPayload } from './product-validation.mjs';
     ].map((item) => ({ ...item, category: normalizeCategory(item.category), done: !!done[item.id] }));
   }
 
+  window.NAGA_AI_GET_CONTEXT = () => {
+    try {
+      return readItems().slice(0, 250).map((item) => ({
+        name: String(item.title || item.name || 'Produk').slice(0, 180),
+        category: String(item.category || 'Lainnya').slice(0, 60),
+        actionDate: String(item.actionDate || '').slice(0, 20),
+        expiryDate: String(item.expiryDate || '').slice(0, 20),
+        done: Boolean(item.done),
+        description: String(item.description || '').slice(0, 240)
+      }));
+    } catch {
+      return [];
+    }
+  };
+
   function writeItems(items) {
     const old = readStore();
     const seedIds = new Set(
@@ -610,8 +625,8 @@ import { validateProductFormPayload } from './product-validation.mjs';
   const assistantStyle = make('style');
   assistantStyle.id = 'naga-assistant-style';
   assistantStyle.textContent = `
-    .assistant-fab{position:fixed;right:14px;bottom:calc(101px + env(safe-area-inset-bottom,0px));z-index:130;border:0;border-radius:999px;padding:11px 15px;background:linear-gradient(135deg,#1d4ed8,#2563eb);color:#fff;font:750 12px system-ui;box-shadow:0 8px 24px #1d4ed855;cursor:pointer}
-    .assistant-panel{position:fixed;right:12px;bottom:calc(158px + env(safe-area-inset-bottom,0px));z-index:140;width:min(430px,calc(100vw - 24px));max-height:min(68vh,650px);overflow:auto;background:var(--white);color:var(--ink);border:1px solid var(--line);border-radius:20px;box-shadow:0 18px 60px #02061755;padding:16px}
+    .assistant-fab{position:fixed;left:14px;right:auto;bottom:calc(101px + env(safe-area-inset-bottom,0px));z-index:130;border:0;border-radius:999px;padding:11px 15px;background:linear-gradient(135deg,#1d4ed8,#2563eb);color:#fff;font:750 12px system-ui;box-shadow:0 8px 24px #1d4ed855;cursor:pointer}
+    .assistant-panel{position:fixed;left:12px;right:auto;bottom:calc(158px + env(safe-area-inset-bottom,0px));z-index:140;width:min(430px,calc(100vw - 24px));max-height:min(68vh,650px);overflow:auto;background:var(--white);color:var(--ink);border:1px solid var(--line);border-radius:20px;box-shadow:0 18px 60px #02061755;padding:16px}
     .assistant-panel[hidden],.assistant-fab[hidden]{display:none!important}
     .assistant-head{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:9px}
     .assistant-head strong{font-size:16px;color:var(--navy)}
@@ -647,20 +662,20 @@ import { validateProductFormPayload } from './product-validation.mjs';
     {id:'staff',title:'Akun & hak akses staf',desc:'Pahami perbedaan peran Admin dan Staf.',question:'Apa perbedaan akses Admin dan Staf?',tab:'profile',button:'Buka Profil',steps:['Admin dapat mengelola sinkronisasi kalender dan data produk.','Staf dapat melihat agenda bersama serta mencatat penanganan sesuai izin.','Setiap konfirmasi harus memakai akun masing-masing agar nama petugas tercatat.','Jangan membagikan PIN atau menggunakan akun staf lain.']}
   ];
 
-  const assistantFab = make('button','assistant-fab','✦ Asisten Naga');
+  const assistantFab = make('button','assistant-fab','✦ Panduan');
   assistantFab.id = 'nagaAssistantButton';
   assistantFab.type = 'button';
   assistantFab.setAttribute('aria-expanded','false');
   const assistantPanel = make('section','assistant-panel');
   assistantPanel.id = 'nagaAssistantPanel';
   assistantPanel.hidden = true;
-  assistantPanel.setAttribute('aria-label','Asisten Naga - panduan fitur');
+  assistantPanel.setAttribute('aria-label','Panduan Exp Management');
 
   const assistantHead = make('div','assistant-head');
-  const assistantTitle = make('strong','','✦ Asisten AI Naga');
+  const assistantTitle = make('strong','','Panduan Exp Management');
   const assistantClose = make('button','assistant-close','×');
   assistantClose.type = 'button';
-  assistantClose.setAttribute('aria-label','Tutup Asisten Naga');
+  assistantClose.setAttribute('aria-label','Tutup Panduan');
   assistantHead.append(assistantTitle,assistantClose);
 
   const assistantSubtitle = make('p','assistant-subtitle','Pilih pertanyaan yang paling sesuai. Asisten menjelaskan fungsi, memberi langkah, dan dapat membuka halaman terkait.');
@@ -727,6 +742,12 @@ import { validateProductFormPayload } from './product-validation.mjs';
     renderAssistantChoices(assistantSearch.value);
   });
   assistantFab.addEventListener('click',() => {
+    const opening = assistantPanel.hidden;
+    if (opening) {
+      const aiPanel = $('expAiPanel');
+      if (aiPanel) aiPanel.hidden = true;
+      $('expAiToggle')?.setAttribute('aria-expanded','false');
+    }
     assistantPanel.hidden = !assistantPanel.hidden;
     assistantFab.setAttribute('aria-expanded',String(!assistantPanel.hidden));
     if (!assistantPanel.hidden) assistantSearch.focus();

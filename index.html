@@ -15,14 +15,61 @@
 body:not(.authenticated) .topbar,body:not(.authenticated) main{display:none!important}
 #sessionBar{display:none;font-size:11px;color:var(--muted);align-items:center;gap:10px}body.authenticated #sessionBar{display:flex}
 #logoutButton{border:1px solid var(--line);background:#fff;border-radius:8px;padding:6px 9px;font-size:11px}
+
+/* EXP AI — assistant layer above the five-tab app navigation */
+.brand img{width:54px;height:54px;flex:0 0 54px;object-fit:contain}
+.brand strong{font-size:13px;letter-spacing:.09em;color:var(--navy);font-weight:850}
+.brand span{font-size:9px;letter-spacing:.12em;color:var(--muted);font-weight:700;margin-top:5px}
+#expAiToggle{position:fixed;right:14px;bottom:calc(101px + env(safe-area-inset-bottom,0px));z-index:131;border:0;border-radius:999px;padding:11px 15px;background:linear-gradient(135deg,#2454df,#1639b8);color:#fff;font:750 12px system-ui;box-shadow:0 8px 24px #1639b855;cursor:pointer}
+#expAiPanel{position:fixed;right:12px;bottom:calc(158px + env(safe-area-inset-bottom,0px));z-index:141;width:min(430px,calc(100vw - 24px));height:min(66dvh,620px);background:#fff;color:var(--ink);border:1px solid #dce3f0;border-radius:20px;box-shadow:0 18px 60px #101d3b30;display:flex;flex-direction:column;overflow:hidden}
+#expAiPanel[hidden],#expAiToggle[hidden]{display:none!important}
+body:not(.authenticated) #expAiToggle{display:none!important}
+.exp-ai-head{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:15px 17px;background:#14254c;color:#fff}
+.exp-ai-head strong{display:block;font-size:14px}
+.exp-ai-head small{display:block;color:#b9c9f4;font-size:10px;margin-top:3px}
+#expAiClose{flex:0 0 34px;border:0;background:#ffffff20;color:#fff;border-radius:9px;width:34px;height:34px;font-size:21px;cursor:pointer}
+#expAiMessages{flex:1;overflow:auto;padding:14px;background:#f5f7fc;display:flex;flex-direction:column;gap:10px}
+.exp-ai-message{max-width:94%;padding:10px 12px;border-radius:13px;background:#fff;border:1px solid #e5eaf3;align-self:flex-start;white-space:pre-wrap;overflow-wrap:anywhere}
+.exp-ai-message.user{align-self:flex-end;background:#eaf0ff;border-color:#d7e1ff}
+.exp-ai-label{display:block;font-size:10px;font-weight:800;color:#3151a5;margin-bottom:3px}
+.exp-ai-message p{margin:0;font-size:12px;line-height:1.55;color:#26334d}
+.exp-ai-prompts{display:flex;gap:6px;overflow-x:auto;padding:9px 12px 0;background:#fff}
+.exp-ai-prompts button{white-space:nowrap;border:1px solid #dce4f5;background:#f5f7ff;color:#29438b;border-radius:18px;padding:7px 10px;font:600 10px system-ui;cursor:pointer}
+#expAiForm{display:flex;gap:8px;padding:12px;border-top:1px solid #e7ebf3;background:#fff}
+#expAiInput{flex:1;min-width:0;border:1px solid #dce2ed;border-radius:12px;padding:11px 12px;font:13px system-ui;color:#172033;background:#fff}
+#expAiSend{border:0;border-radius:11px;background:#2049ce;color:#fff;padding:0 15px;font-weight:700;cursor:pointer}
+#expAiSend:disabled{opacity:.5}
+body[data-theme="dark"] #expAiPanel{background:#151f30;border-color:#40516b}
+body[data-theme="dark"] #expAiMessages{background:#0d1727}
+body[data-theme="dark"] .exp-ai-message{background:#151f30;border-color:#40516b}
+body[data-theme="dark"] .exp-ai-message p{color:#e6edf7}
+body[data-theme="dark"] .exp-ai-prompts,body[data-theme="dark"] #expAiForm{background:#151f30;border-color:#40516b}
+body[data-theme="dark"] .exp-ai-prompts button{background:#0d1727;border-color:#40516b;color:#c9d8ff}
+body[data-theme="dark"] #expAiInput{background:#0d1727;border-color:#40516b;color:#f1f5fb}
+@media(max-width:480px){.brand img{width:46px;height:46px;flex-basis:46px}.brand strong{font-size:11px}.brand span{font-size:8px}#expAiToggle{right:12px;bottom:calc(101px + env(safe-area-inset-bottom,0px));padding:10px 12px;font-size:11px}#expAiPanel{right:8px;bottom:calc(154px + env(safe-area-inset-bottom,0px));width:calc(100vw - 16px);height:min(66dvh,600px)}}
 </style></head><body>
 <div id="authScreen"><form id="authCard"><h1>Exp Management</h1><p>Sistem pemantauan kedaluwarsa produk · Masuk dengan akun staf</p><label for="loginUsername">Username</label><input id="loginUsername" name="username" autocomplete="username" minlength="3" maxlength="20" required><label for="loginPin">PIN 6 digit</label><input id="loginPin" name="pin" type="password" inputmode="numeric" pattern="[0-9]{6}" minlength="6" maxlength="6" autocomplete="current-password" required><button id="authSubmit" type="submit">Masuk</button><p id="authMessage" role="status"></p></form></div>
-<header class="topbar"><div class="brand"><img src="./assets/naga-swalayan-logo.svg" alt="Exp Management"></div><div id="sessionBar"><span id="sessionName"></span><button id="logoutButton" type="button">Keluar</button></div><a class="calendar-link" href="https://calendar.google.com/calendar/u/0/r" target="_blank" rel="noopener noreferrer">Google Calendar ↗</a></header>
+<header class="topbar"><div class="brand"><img src="./assets/logo.svg" alt="Logo Exp Management"><div><strong>EXP MANAGEMENT</strong><span>INTELLIGENT STORE SYSTEM</span></div></div><div id="sessionBar"><span id="sessionName"></span><button id="logoutButton" type="button">Keluar</button></div><a class="calendar-link" href="https://calendar.google.com/calendar/u/0/r" target="_blank" rel="noopener noreferrer">Google Calendar ↗</a></header>
 <main class="wrap"><section class="intro"><div><p class="eyebrow">MONITORING OPERASIONAL TOKO</p><h1>Kontrol expired produk</h1><p class="muted">Pantau jadwal promo, penarikan, dan tanggal kedaluwarsa dalam satu tempat.</p></div><div class="snapshot" id="snapshot">Snapshot data: 7 Des 2026</div></section>
 <section class="stats" aria-label="Ringkasan data"><article class="stat"><span>Total produk</span><b id="totalCount">0</b><small>Data kalender yang dimuat</small></article><article class="stat danger"><span>Sudah / perlu ditindak</span><b id="actionCount">0</b><small>Jadwal tindakan sebelum expired</small></article><article class="stat warning"><span>Expired ≤ 30 hari</span><b id="soonCount">0</b><small>Perlu perhatian</small></article><article class="stat"><span>Sudah ditangani</span><b id="doneCount">0</b><small>Status lokal aplikasi</small></article></section>
 <section class="panel"><div class="panel-head"><div><h2>Daftar produk</h2><p class="muted">Gunakan pencarian dan filter untuk menemukan produk.</p></div><button id="exportBtn" class="btn secondary">Ekspor data</button></div><div class="filters"><input id="search" type="search" placeholder="Cari nama produk, merek, varian…" aria-label="Cari produk"><select id="category" aria-label="Filter kategori"><option value="">Semua kategori</option></select><select id="statusFilter" aria-label="Filter status"><option value="">Semua status</option><option value="open">Belum ditangani</option><option value="done">Sudah ditangani</option></select><select id="sort" aria-label="Urutkan"><option value="action">Urutkan: tindakan terdekat</option><option value="expiry">Urutkan: expired terdekat</option><option value="name">Urutkan: nama A–Z</option></select></div><div class="table-wrap"><table><thead><tr><th>Produk</th><th>Kategori</th><th>Jadwal tindakan</th><th>Tanggal expired</th><th>Status</th><th>Kalender</th></tr></thead><tbody id="rows"></tbody></table></div><p id="empty" class="empty" hidden>Tidak ada produk yang cocok dengan filter.</p><div class="table-foot"><span id="showing">Menampilkan 0 produk</span><button id="resetBtn" class="text-btn">Reset filter</button></div></section>
 <section class="panel rules"><h2>Aturan operasional</h2><div class="rule-grid"><div><b>H-7</b><span>Penarikan produk sesuai aturan kategori.</span></div><div><b>Telur H-16</b><span>Minta promo untuk Fiesta dan So Good. Mahkota dan Juragan langsung retur ke supplier.</span></div><div><b>Keju H-1 bulan</b><span>Pengingat promo sebelum expired.</span></div><div><b>Frozen food H-3 bulan</b><span>Pengingat promo/penanganan sebelum expired.</span></div></div></section>
 <section class="panel tools"><div><h2>Perbarui data kalender</h2><p class="muted">Sinkronkan data produk langsung dari Google Calendar yang tersimpan di perangkat.</p></div><div class="tool-actions"><button id="refreshCalendarBtn" class="btn">Perbarui Data Calendar</button><label class="btn secondary file-btn">Impor JSON<input id="importFile" type="file" accept="application/json,.json"></label><button id="downloadSeed" class="btn secondary">Unduh data JSON</button></div><p id="notice" class="notice" role="status">siap memperbarui kalender</p></section><footer><span>© Exp Management</span><span>Sinkronisasi data bersama · Notifikasi tiap perangkat</span></footer></main>
+
+<section id="expAiPanel" hidden role="dialog" aria-label="Asisten EXP AI">
+  <div class="exp-ai-head"><div><strong>✦ Asisten EXP AI</strong><small>Analisis operasional Exp Management</small></div><button id="expAiClose" type="button" aria-label="Tutup Asisten EXP AI">×</button></div>
+  <div id="expAiMessages" aria-live="polite">
+    <div class="exp-ai-message assistant"><span class="exp-ai-label">EXP AI</span><p>Halo! Saya siap membantu menganalisis daftar produk, jadwal tindakan, tanggal kedaluwarsa, dan aturan operasional. Jawaban data mengikuti data yang berhasil dimuat pada aplikasi.</p></div>
+  </div>
+  <div class="exp-ai-prompts" aria-label="Pertanyaan cepat">
+    <button type="button" data-exp-ai-prompt="Berapa produk yang perlu segera ditangani dan apa dasarnya?">Prioritas tindakan</button>
+    <button type="button" data-exp-ai-prompt="Analisis produk yang mendekati tanggal kedaluwarsa.">Produk mendekati expired</button>
+    <button type="button" data-exp-ai-prompt="Jelaskan aturan operasional H-7, H-16, H-1 bulan, dan H-3 bulan.">Aturan operasional</button>
+  </div>
+  <form id="expAiForm"><input id="expAiInput" type="text" maxlength="2000" autocomplete="off" placeholder="Tanyakan tentang operasional toko…" aria-label="Pertanyaan untuk EXP AI" required><button id="expAiSend" type="submit">Kirim</button></form>
+</section>
+<button id="expAiToggle" type="button" aria-controls="expAiPanel" aria-expanded="false">✦ Asisten EXP AI</button>
+
 <script src="./calendar-sync.js"
   onload="window.NAGA_CALENDAR_SCRIPT_LOADED=true"
   onerror="window.NAGA_CALENDAR_LOAD_ERROR=true"></script>
@@ -320,4 +367,4 @@ $('notice').textContent =
   });
 
 })();
-</script><script type="module" src="./backend.js"></script></body></html>
+</script><script type="module" src="./backend.js"></script><script type="module" src="./exp-ai.js"></script></body></html>

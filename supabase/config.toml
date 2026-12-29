@@ -1,0 +1,9 @@
+[functions.login-with-pin]
+# Login is unauthenticated before a user session is established.
+verify_jwt = false
+
+[functions.approve-staff-]
+verify_jwt = false
+
+[functions.exp-ai]
+verify_jwt = true
