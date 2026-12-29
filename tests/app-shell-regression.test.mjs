@@ -1,0 +1,50 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { readFile } from 'node:fs/promises';
+
+const [html, backend, shell, workflow] = await Promise.all([
+  readFile(new URL('../index.html', import.meta.url), 'utf8'),
+  readFile(new URL('../backend.js', import.meta.url), 'utf8'),
+  readFile(new URL('../app-shell.js', import.meta.url), 'utf8'),
+  readFile(new URL('../.github/workflows/main.yml', import.meta.url), 'utf8')
+]);
+
+test('Exp Management keeps all five primary navigation screens', () => {
+  for (const id of [
+    'homeScreen',
+    'activityScreen',
+    'infoScreen',
+    'updateScreen',
+    'profileScreen'
+  ]) {
+    assert.ok(shell.includes(id), `Missing app screen: ${id}`);
+  }
+
+  for (const label of [
+    'Beranda',
+    'Kegiatan',
+    'Info Produk',
+    'Update Barang',
+    'Profil'
+  ]) {
+    assert.ok(shell.includes(label), `Missing navigation label: ${label}`);
+  }
+});
+
+test('backend bundles the full app shell into the Android web assets', () => {
+  assert.match(backend, /import\s+['"]\.\/app-shell\.js['"]/);
+  assert.match(workflow, /esbuild backend\.js --bundle/);
+  assert.match(workflow, /find \. -maxdepth 1[\s\S]*-exec cp -R/);
+});
+
+test('Exp Management identity and six-digit PIN remain intact', () => {
+  assert.match(html, /<title>Exp Management/);
+  assert.match(html, /src=["']\.\/assets\/logo\.svg["']/);
+  assert.match(html, /id=["']loginPin["'][^>]*pattern=["']\[0-9\]\{6\}["']/);
+});
+
+test('EXP AI remains included alongside the full app shell', () => {
+  assert.match(html, /id=["']expAiToggle["']/);
+  assert.match(backend, /app-shell\.js/);
+  assert.match(workflow, /esbuild backend\.js --bundle/);
+});
