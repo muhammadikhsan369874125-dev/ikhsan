@@ -1,10 +1,21 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 360" role="img" aria-labelledby="title">
-<title id="title">Naga Pasar Swalayan — Selalu Belanja Murah</title>
-<rect width="1200" height="360" fill="#fff"/>
-<rect x="18" y="18" width="1164" height="324" rx="7" fill="#e51d2a"/>
-<path d="M620 18h555a7 7 0 0 1 7 7v310a7 7 0 0 1-7 7H620z" fill="#171be0"/>
-<text x="52" y="233" fill="#fff" font-family="Arial,Helvetica,sans-serif" font-size="214" font-weight="900" letter-spacing="-9">NAGA</text>
-<text x="655" y="167" fill="#fff" font-family="Arial,Helvetica,sans-serif" font-size="65" font-weight="800" letter-spacing="2">PASAR SWALAYAN</text>
-<text x="260" y="291" fill="#ffdf36" stroke="#e4bd1f" stroke-width="1" paint-order="stroke" font-family="Brush Script MT,Segoe Script,cursive" font-size="68" font-style="italic" font-weight="700">Selalu Belanja Murah</text>
-<path d="M350 309 Q575 345 855 293" fill="none" stroke="#7fc526" stroke-width="13" stroke-linecap="round"/>
+<title id="title">Exp Management</title>
+<rect width="1200" height="360" fill="none"/>
+<g transform="translate(16 16) scale(.64)">
+  <rect width="512" height="512" rx="112" fill="#08142d"/>
+  <circle cx="256" cy="255" r="190" fill="none" stroke="#12b8ee" stroke-width="5" opacity=".7"/>
+  <path d="M111 318 A177 177 0 0 1 393 119 M401 194 A177 177 0 0 1 118 379" fill="none" stroke="#11c9e8" stroke-width="5.5" stroke-linecap="round"/>
+  <g fill="none" stroke="#12d9e8" stroke-width="5.5" stroke-linecap="round" stroke-linejoin="round">
+    <rect x="168" y="151" width="176" height="146" rx="21"/><path d="M168 190 H344 M205 137 V165 M242 137 V165 M279 137 V165 M316 137 V165"/>
+    <rect x="190" y="210" width="31" height="29" rx="5"/><rect x="240" y="210" width="31" height="29" rx="5"/><rect x="290" y="210" width="31" height="29" rx="5"/>
+    <rect x="190" y="252" width="31" height="29" rx="5"/><rect x="240" y="252" width="31" height="29" rx="5"/>
+    <circle cx="161" cy="329" r="18"/><path d="M151 329 L159 337 L172 321 M196 319 H294 M196 339 H279"/>
+    <circle cx="161" cy="390" r="18"/><path d="M151 390 L159 398 L172 382 M196 380 H294 M196 400 H267"/>
+    <path d="M337 292 Q369 319 405 326 V365 Q405 408 365 431 Q325 408 325 365 V326 Q337 321 355 311 Z"/>
+    <path d="M350 366 L362 378 L384 353" stroke-width="6"/>
+  </g>
+</g>
+<text x="390" y="158" fill="#f4f8ff" font-family="Arial,Helvetica,sans-serif" font-size="106" font-weight="800" letter-spacing="2">EXP</text>
+<text x="390" y="238" fill="#18c9ee" font-family="Arial,Helvetica,sans-serif" font-size="68" font-weight="800" letter-spacing="2">MANAGEMENT</text>
+<text x="396" y="292" fill="#9cb5d7" font-family="Arial,Helvetica,sans-serif" font-size="25" font-weight="600" letter-spacing="5">PRODUCT EXPIRY CONTROL</text>
 </svg>
