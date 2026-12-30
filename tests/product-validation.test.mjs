@@ -19,7 +19,8 @@ test('menerima data barang valid dan merapikan teks', () => {
     category: 'Sosis / Bakso',
     actionDate: '2027-01-10',
     expiryDate: '2027-01-17',
-    description: 'Varian original'
+    description: 'Varian original',
+    isImport: false
   });
 });
 
@@ -86,4 +87,9 @@ test('membatasi panjang kolom sesuai formulir', () => {
   });
   assert.equal(result.title.length, 180);
   assert.equal(result.description.length, 500);
+});
+
+test('menyimpan penanda barang impor secara eksplisit', () => {
+  assert.equal(validateProductFormPayload({ ...validProduct, isImport: true }).isImport, true);
+  assert.equal(validateProductFormPayload({ ...validProduct, isImport: false }).isImport, false);
 });

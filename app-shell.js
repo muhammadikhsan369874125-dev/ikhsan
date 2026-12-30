@@ -1,4 +1,5 @@
 import { validateProductFormPayload } from './product-validation.mjs';
+import { isImportProduct } from './product-rules.mjs';
 
 (() => {
   'use strict';
@@ -110,6 +111,7 @@ import { validateProductFormPayload } from './product-validation.mjs';
         actionDate: String(item.actionDate || '').slice(0, 20),
         expiryDate: String(item.expiryDate || '').slice(0, 20),
         done: Boolean(item.done),
+        isImport: isImportProduct(item),
         description: String(item.description || '').slice(0, 240)
       }));
     } catch {
@@ -285,6 +287,12 @@ import { validateProductFormPayload } from './product-validation.mjs';
     .form-field label{font-size:12px;font-weight:700;color:#465166}
     .form-field input,.form-field select,.form-field textarea{width:100%;min-width:0;border:1px solid #dce2eb;border-radius:10px;padding:12px;background:#fff;color:var(--naga-ink);font:14px system-ui}
     .form-field textarea{min-height:80px;resize:vertical}
+    .import-flag-field{padding:12px;border:1px solid var(--naga-line);border-radius:11px;background:#f8faff}
+    .import-flag-field label{display:flex;align-items:center;gap:9px;font-size:13px!important;color:var(--naga-navy)!important}
+    .import-flag-field input{width:18px!important;height:18px;accent-color:#2456d8}
+    .import-flag-field small{font-size:11px;color:var(--naga-muted);line-height:1.45}
+    body[data-theme="dark"] .import-flag-field{background:#0d1727;border-color:#40516b}
+    body[data-theme="dark"] .import-flag-field label{color:#e5edff!important}
     .btn.primary{background:var(--naga-navy);color:#fff}
     .btn.secondary{background:#f0f3fa;color:#26365b;border:1px solid #e0e5ef}
     .form-actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:14px}
@@ -497,7 +505,8 @@ import { validateProductFormPayload } from './product-validation.mjs';
     ['Keju', 'Pengingat promo H-1 bulan sebelum expired.'],
     ['Sosis / Bakso', 'Pemeriksaan dan penarikan mengikuti aturan H-7.'],
     ['Frozen Food', 'Pengingat promo / penanganan H-3 bulan.'],
-    ['Telur Fiesta & So Good', 'Pengajuan promo H-16 sebelum expired.']
+    ['Telur Fiesta & So Good', 'Pengajuan promo H-16 sebelum expired.'],
+    ['Barang impor (semua kategori)', 'Wajib ajukan promo H-6 bulan sebelum expired.']
   ].forEach(([name, detail]) => {
     const row = make('div', 'history-row');
     row.append(make('strong', '', name), make('span', 'muted', detail));
@@ -529,6 +538,7 @@ import { validateProductFormPayload } from './product-validation.mjs';
       <div class="form-field"><label for="productCategory">Kategori</label><select id="productCategory" required><option value="Keju">Keju</option><option value="Butter">Butter</option><option value="Sosis / Bakso">Sosis / Bakso</option><option value="Frozen Food">Frozen Food</option><option value="Telur">Telur</option><option value="Susu">Susu</option><option value="Yogurt">Yogurt</option></select></div>
       <div class="form-field"><label for="productActionDate">Tanggal tindakan</label><input id="productActionDate" type="date"></div>
       <div class="form-field"><label for="productExpiryDate">Tanggal expired</label><input id="productExpiryDate" type="date" required></div>
+      <div class="form-field full import-flag-field"><label><input id="productIsImport" type="checkbox"> Barang impor</label><small>Centang untuk produk impor dari kategori apa pun. Aturan promo otomatis H-6 bulan.</small></div>
       <div class="form-field full"><label for="productNotes">Catatan</label><textarea id="productNotes" maxlength="500" placeholder="Merek, varian, supplier, atau catatan penanganan"></textarea></div>
     </div>
     <p id="productFormMessage" class="form-message" role="status" aria-live="polite"></p>
@@ -907,7 +917,7 @@ import { validateProductFormPayload } from './product-validation.mjs';
         const detail = make('div');
         detail.append(
           make('strong', '', item.title || 'Produk tanpa nama'),
-          make('span', 'muted', (item.category || 'Lainnya') + ' · Expired ' + dateText(item.expiryDate))
+          make('span', 'muted', (item.category || 'Lainnya') + (isImportProduct(item) ? ' · BARANG IMPOR' : '') + ' · Expired ' + dateText(item.expiryDate))
         );
         row.append(detail, make('span',
           'status-pill ' + (item.done ? 'is-done' : 'is-open'),
@@ -934,7 +944,7 @@ import { validateProductFormPayload } from './product-validation.mjs';
       const detail = make('div');
       detail.append(
         make('strong', '', item.title || 'Produk tanpa nama'),
-        make('span', 'muted', (item.category || 'Lainnya') + ' · Expired ' + dateText(item.expiryDate))
+        make('span', 'muted', (item.category || 'Lainnya') + (isImportProduct(item) ? ' · BARANG IMPOR' : '') + ' · Expired ' + dateText(item.expiryDate))
       );
       const edit = make('button', 'btn secondary', 'Ubah');
       edit.type = 'button';
@@ -945,6 +955,7 @@ import { validateProductFormPayload } from './product-validation.mjs';
         $('productActionDate').value = item.actionDate || '';
         $('productExpiryDate').value = item.expiryDate || '';
         $('productNotes').value = item.description || '';
+        $('productIsImport').checked = isImportProduct(item);
         $('productFormTitle').textContent = 'Ubah data barang';
         $('saveProductButton').textContent = 'Simpan perubahan';
         $('productName').focus();
@@ -978,7 +989,8 @@ import { validateProductFormPayload } from './product-validation.mjs';
       category: normalizeCategory($('productCategory').value),
       actionDate: $('productActionDate').value,
       expiryDate: $('productExpiryDate').value,
-      description: $('productNotes').value.trim()
+      description: $('productNotes').value.trim(),
+      isImport: $('productIsImport').checked
     };
     const button = $('saveProductButton');
     const message = $('productFormMessage');

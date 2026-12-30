@@ -2,11 +2,12 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 
-const [html, backend, shell, workflow] = await Promise.all([
+const [html, backend, shell, workflow, calendar] = await Promise.all([
   readFile(new URL('../index.html', import.meta.url), 'utf8'),
   readFile(new URL('../backend.js', import.meta.url), 'utf8'),
   readFile(new URL('../app-shell.js', import.meta.url), 'utf8'),
-  readFile(new URL('../.github/workflows/main.yml', import.meta.url), 'utf8')
+  readFile(new URL('../.github/workflows/main.yml', import.meta.url), 'utf8'),
+  readFile(new URL('../calendar-sync.js', import.meta.url), 'utf8')
 ]);
 
 test('Exp Management keeps all five primary navigation screens', () => {
@@ -69,4 +70,22 @@ test('only an admin profile receives the account provisioning action', () => {
 
 test('login username input accepts up to 30 characters', () => {
   assert.match(html, /id=["']loginUsername["'][^>]*maxlength=["']30["']/);
+});
+
+test('barang impor memiliki kolom dan kontrol khusus tanpa mengganti kategori', () => {
+  assert.match(html, /<th>Barang impor<\\/th>/);
+  assert.match(html, /isImportItem\\(x\\)\\?['"]IMPORT/);
+  assert.match(shell, /id="productIsImport" type="checkbox"/);
+  assert.match(shell, /isImport: \$('productIsImport')\\.checked/);
+  assert.match(backend, /isImport: fields\\.isImport/);
+  assert.match(backend, /isImport: isImportProduct\\(payload\\)/);
+});
+
+test('semua pengingat memakai pukul 08.00 dan kanal heads-up dengan sound aplikasi', () => {
+  assert.match(calendar, /at\\.setHours\\(8, 0, 0, 0\\)/);
+  assert.match(calendar, /importance: 4/);
+  assert.match(calendar, /visibility: 1/);
+  assert.match(calendar, /sound: 'naga_notification\\.wav'/);
+  assert.match(workflow, /cp assets\\/naga_notification\\.wav android\\/app\\/src\\/main\\/res\\/raw\\/naga_notification\\.wav/);
+  assert.match(calendar, /exp-management-alerts-v282-import-8am/);
 });

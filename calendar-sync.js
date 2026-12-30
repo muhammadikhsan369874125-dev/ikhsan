@@ -1,7 +1,8 @@
 import { CapacitorCalendar } from '@capgo/capacitor-calendar';
 import { LocalNotifications } from '@capacitor/local-notifications';
+import { getPromoReminderDate, isImportProduct } from './product-rules.mjs';
 
-const CHANNEL_ID = 'exp-management-alerts-v281';
+const CHANNEL_ID = 'exp-management-alerts-v282-import-8am';
 const OWNED_IDS_KEY = 'naga-notification-ids-v261';
 const MAX_FUTURE_NOTIFICATIONS = 450;
 const HORIZON_DAYS = 730;
@@ -112,6 +113,7 @@ async function syncSharedEventsToDeviceCalendar(items) {
           'Exp Management · Product Expiry Control',
           'Produk: ' + title,
           'Kategori: ' + String(item.category || 'Lainnya'),
+          'Asal barang: ' + (isImportProduct(item) ? 'Impor' : 'Lokal'),
           'Status: ' + (item.done ? 'Sudah ditangani' : 'Belum ditangani'),
           'Kode agenda: ' + String(item.id)
         ].join('\n'),
@@ -190,36 +192,6 @@ function localDateAtEight(dateOnly) {
   return date;
 }
 
-function promoReminderDate(item) {
-  const expiry = localDateAtEight(item?.expiryDate);
-  if (!expiry) return null;
-  const category = String(item.category || '').toLocaleLowerCase('id-ID');
-  const name = String(item.title || '').toLocaleLowerCase('id-ID');
-  let days = null;
-  let months = null;
-
-  if (category.includes('keju') || category.includes('cheese')) months = 1;
-  else if (category.includes('frozen') || category.includes('beku')) months = 3;
-  else if ((category.includes('telur') || category.includes('egg')) &&
-      /fiesta|so\\s*good/i.test(name)) days = 16;
-  else if ((category.includes('sosis') || category.includes('bakso')) &&
-      /single|pcs|satuan/i.test(name)) days = 7;
-
-  if (months !== null) {
-    const targetDay = expiry.getDate();
-    const reminder = new Date(expiry.getFullYear(), expiry.getMonth() - months, 1, 8, 0, 0, 0);
-    const lastDay = new Date(reminder.getFullYear(), reminder.getMonth() + 1, 0).getDate();
-    reminder.setDate(Math.min(targetDay, lastDay));
-    return reminder;
-  }
-  if (days !== null) {
-    const reminder = new Date(expiry);
-    reminder.setDate(reminder.getDate() - days);
-    return reminder;
-  }
-  return null;
-}
-
 function stableNotificationId(itemId, kind) {
   const source = `${String(itemId)}:${kind}`;
   let hash = 2166136261;
@@ -248,8 +220,11 @@ async function ensureNotificationChannel() {
     name: 'Pengingat Produk Exp Management',
     description: 'Pengingat jadwal tindakan dan tanggal kedaluwarsa produk.',
     importance: 4,
+    visibility: 1,
     sound: 'naga_notification.wav',
-    vibration: true
+    vibration: true,
+    lights: true,
+    lightColor: '#2563eb'
   });
 }
 
@@ -301,25 +276,32 @@ async function scheduleProductNotifications(items, options = {}) {
       }
     ];
 
-    const promoAt = promoReminderDate(item);
+    const promoDate = getPromoReminderDate(item);
+    const promoAt = promoDate ? localDateAtEight(promoDate) : null;
     if (promoAt) {
       entries.push({
         kind: 'promo',
         date: item.expiryDate,
         at: promoAt,
         notificationTitle: 'Waktunya Ajukan Promo Produk',
-        body: `${title} — batas pengajuan promo sebelum expired ${item.expiryDate}.`
+        body: isImportProduct(item)
+          ? `${title} — BARANG IMPOR: ajukan promo H-6 bulan sebelum expired ${item.expiryDate}.`
+          : `${title} — batas pengajuan promo sebelum expired ${item.expiryDate}.`
       });
     }
 
     for (const entry of entries) {
       const at = entry.at || localDateAtEight(entry.date);
-      if (!at || at.getTime() <= now || at.getTime() > horizon) continue;
+      if (!at) continue;
+      // Every reminder category uses one shared local delivery time: 08:00.
+      at.setHours(8, 0, 0, 0);
+      if (at.getTime() <= now || at.getTime() > horizon) continue;
 
       desired.push({
         id: stableNotificationId(item.id, entry.kind),
         title: entry.notificationTitle,
         body: entry.body,
+        sound: 'naga_notification.wav',
         channelId: CHANNEL_ID,
         foreground: true,
         schedule: {
@@ -386,6 +368,7 @@ async function sendTestNotification() {
       id: 2147000000,
       title: 'Tes Notifikasi Exp Management',
       body: 'Jika pesan ini muncul, notifikasi lokal aplikasi sudah berfungsi.',
+      sound: 'naga_notification.wav',
       channelId: CHANNEL_ID,
       foreground: true,
       schedule: { at: new Date(Date.now() + 10000) },

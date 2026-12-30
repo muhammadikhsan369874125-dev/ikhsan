@@ -27,7 +27,8 @@ export function validateProductFormPayload(payload = {}) {
     category: String(source.category ?? '').trim(),
     actionDate: String(source.actionDate ?? '').trim(),
     expiryDate: String(source.expiryDate ?? '').trim(),
-    description: String(source.description ?? '').trim().slice(0, 500)
+    description: String(source.description ?? '').trim().slice(0, 500),
+    isImport: source.isImport === true || source.isImport === 'true'
   };
 
   if (!value.title) throw new Error('Nama barang wajib diisi.');

@@ -1,6 +1,7 @@
 
 import { createClient } from '@supabase/supabase-js';
 import { validateProductFormPayload } from './product-validation.mjs';
+import { isImportProduct } from './product-rules.mjs';
 import { readSharedCalendarCache, writeSharedCalendarCache } from './shared-calendar-cache.mjs';
 import './app-shell.js';
 
@@ -172,6 +173,7 @@ async function loadSharedCalendar() {
       actionDate,
       expiryDate,
       description: payload.description || '',
+      isImport: isImportProduct(payload),
       url: payload.url || '',
       done: !!record,
       handlerName: record?.handler_name || '',
@@ -241,6 +243,7 @@ async function syncSharedCalendar(items, options = {}) {
       synced_at: new Date().toISOString(),
       payload: {
         category: normalizeProductCategory(item.category, item.title, item.description),
+        isImport: isImportProduct(item),
         actionDate: item.actionDate || (item.starts_at || '').slice(0, 10),
         expiryDate: item.expiryDate || (item.ends_at || '').slice(0, 10),
         description: String(item.description || '').slice(0, 1000),
@@ -281,6 +284,7 @@ async function saveSharedProduct(item) {
       actionDate,
       expiryDate,
       description: description.slice(0, 1000),
+      isImport: fields.isImport,
       source: 'naga_app_manual_product',
       url: item.url || ''
     }
