@@ -58,3 +58,10 @@ test('viewer account remains read-only while retaining read-only navigation and 
   assert.match(shell, /Akun Seluruh Staff tidak diizinkan menambah atau mengubah data/);
   assert.match(backend, /profile\.role === 'viewer' \? 'none' : 'block'/);
 });
+
+
+test('only an admin profile receives the account provisioning action', () => {
+  assert.match(backend, /bootstrap-staff-accounts/);
+  assert.match(backend, /createDefaultAccountsButton\.style\.display = profile\.role === 'admin' \? 'block' : 'none'/);
+  assert.match(backend, /Akun operasional siap/);
+});

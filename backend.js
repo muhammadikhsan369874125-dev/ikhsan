@@ -499,6 +499,50 @@ adminStaffButton.addEventListener('click', async () => {
 });
 
 card.appendChild(adminStaffButton);
+
+// Admin-only provisioning action for the two requested operational accounts.
+const createDefaultAccountsButton = document.createElement('button');
+createDefaultAccountsButton.id = 'createDefaultAccountsButton';
+createDefaultAccountsButton.type = 'button';
+createDefaultAccountsButton.textContent = 'Buat 2 Akun Operasional';
+Object.assign(createDefaultAccountsButton.style, {
+  display: 'none', width: '100%', padding: '14px', marginTop: '14px',
+  border: '1px solid #60a5fa', borderRadius: '10px',
+  background: '#172554', color: '#ffffff', fontSize: '15px', fontWeight: 'bold'
+});
+const createDefaultAccountsMessage = document.createElement('p');
+createDefaultAccountsMessage.id = 'createDefaultAccountsMessage';
+createDefaultAccountsMessage.setAttribute('role', 'status');
+createDefaultAccountsMessage.style.cssText = 'font-size:13px;line-height:1.5;color:#cbd5e1;margin:10px 0 0';
+createDefaultAccountsButton.addEventListener('click', async () => {
+  if (createDefaultAccountsButton.disabled) return;
+  createDefaultAccountsButton.disabled = true;
+  createDefaultAccountsButton.textContent = 'Membuat akun...';
+  createDefaultAccountsMessage.textContent = 'Memastikan akun dan hak akses di server...';
+  try {
+    const { data, error } = await supabase.functions.invoke('bootstrap-staff-accounts', { body: {} });
+    if (error) {
+      let detail = data?.error || error.message || 'Permintaan gagal.';
+      if (error.context && typeof error.context.clone === 'function') {
+        try { const response = await error.context.clone().json(); detail = response.error || detail; } catch {}
+      }
+      throw new Error(detail);
+    }
+    if (!data?.success || !Array.isArray(data.accounts)) throw new Error(data?.error || 'Server tidak mengonfirmasi pembuatan akun.');
+    createDefaultAccountsMessage.style.color = '#86efac';
+    createDefaultAccountsMessage.textContent = data.accounts
+      .map(account => account.full_name + ': ' + (account.status === 'created' ? 'berhasil dibuat' : 'sudah tersedia'))
+      .join(' · ');
+    createDefaultAccountsButton.textContent = 'Akun operasional siap';
+  } catch (error) {
+    createDefaultAccountsMessage.style.color = '#fca5a5';
+    createDefaultAccountsMessage.textContent = error.message || 'Pembuatan akun gagal.';
+    createDefaultAccountsButton.textContent = 'Coba buat akun lagi';
+  } finally {
+    createDefaultAccountsButton.disabled = false;
+  }
+});
+card.append(createDefaultAccountsButton, createDefaultAccountsMessage);
   
   changePinBox.querySelector('#changePinForm')
     .addEventListener('submit', async (event) => {
@@ -636,6 +680,14 @@ function updateProfileScreen(profile) {
     adminButton.style.display =
       profile.role === 'admin' ? 'block' : 'none';
 }
+  const createDefaultAccountsButton = document.getElementById('createDefaultAccountsButton');
+  const createDefaultAccountsMessage = document.getElementById('createDefaultAccountsMessage');
+  if (createDefaultAccountsButton) {
+    createDefaultAccountsButton.style.display = profile.role === 'admin' ? 'block' : 'none';
+  }
+  if (createDefaultAccountsMessage && profile.role !== 'admin') {
+    createDefaultAccountsMessage.textContent = '';
+  }
 }
 
 function addProfileButton() {
