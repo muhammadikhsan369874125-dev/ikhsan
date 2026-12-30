@@ -73,19 +73,19 @@ test('login username input accepts up to 30 characters', () => {
 });
 
 test('barang impor memiliki kolom dan kontrol khusus tanpa mengganti kategori', () => {
-  assert.match(html, /<th>Barang impor<\\/th>/);
-  assert.match(html, /isImportItem\\(x\\)\\?['"]IMPORT/);
-  assert.match(shell, /id="productIsImport" type="checkbox"/);
-  assert.match(shell, /isImport: \$('productIsImport')\\.checked/);
-  assert.match(backend, /isImport: fields\\.isImport/);
-  assert.match(backend, /isImport: isImportProduct\\(payload\\)/);
+  assert.ok(html.includes('<th>Barang impor</th>'));
+  assert.ok(html.includes("isImportItem(x)?'IMPORT'"));
+  assert.ok(shell.includes('id="productIsImport" type="checkbox"'));
+  assert.ok(shell.includes("isImport: $('productIsImport').checked"));
+  assert.ok(backend.includes('isImport: fields.isImport'));
+  assert.ok(backend.includes('isImport: isImportProduct(payload)'));
 });
 
 test('semua pengingat memakai pukul 08.00 dan kanal heads-up dengan sound aplikasi', () => {
-  assert.match(calendar, /at\\.setHours\\(8, 0, 0, 0\\)/);
-  assert.match(calendar, /importance: 4/);
-  assert.match(calendar, /visibility: 1/);
-  assert.match(calendar, /sound: 'naga_notification\\.wav'/);
-  assert.match(workflow, /cp assets\\/naga_notification\\.wav android\\/app\\/src\\/main\\/res\\/raw\\/naga_notification\\.wav/);
-  assert.match(calendar, /exp-management-alerts-v282-import-8am/);
+  assert.ok(calendar.includes('at.setHours(8, 0, 0, 0)'));
+  assert.ok(calendar.includes('importance: 4'));
+  assert.ok(calendar.includes('visibility: 1'));
+  assert.ok(calendar.includes("sound: 'naga_notification.wav'"));
+  assert.ok(workflow.includes('cp assets/naga_notification.wav android/app/src/main/res/raw/naga_notification.wav'));
+  assert.ok(calendar.includes('exp-management-alerts-v282-import-8am'));
 });
