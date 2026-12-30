@@ -65,3 +65,8 @@ test('only an admin profile receives the account provisioning action', () => {
   assert.match(backend, /createDefaultAccountsButton\.style\.display = profile\.role === 'admin' \? 'block' : 'none'/);
   assert.match(backend, /Akun operasional siap/);
 });
+
+
+test('login username input accepts up to 30 characters', () => {
+  assert.match(html, /id=["']loginUsername["'][^>]*maxlength=["']30["']/);
+});
