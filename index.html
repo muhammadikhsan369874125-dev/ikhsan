@@ -334,6 +334,7 @@ productEvents.forEach(event => {
     actionDate: dateISO(event.startDate),
     expiryDate,
     category: getCategory(event.title || '', description),
+    isImport: Boolean(old?.isImport) || isImportItem({ title: event.title, description }),
     description,
     url: old?.url || '',
     done: old?.done || false
