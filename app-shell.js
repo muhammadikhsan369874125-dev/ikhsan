@@ -160,6 +160,9 @@ import { validateProductFormPayload } from './product-validation.mjs';
   }
 
   async function setHandled(id, done) {
+    if (window.NAGA_SESSION?.role === 'viewer') {
+      throw new Error('Akun Seluruh Staff hanya memiliki akses baca.');
+    }
     const list = readItems();
     const item = list.find((entry) => String(entry.id) === String(id));
     if (!item) throw new Error('Barang tidak ditemukan.');
@@ -183,6 +186,9 @@ import { validateProductFormPayload } from './product-validation.mjs';
   window.addEventListener('naga:shared-calendar', () => renderAll());
 
   async function addProduct(payload) {
+    if (window.NAGA_SESSION?.role === 'viewer') {
+      throw new Error('Akun Seluruh Staff tidak diizinkan menambah atau mengubah data.');
+    }
     const fields = validateProductFormPayload(payload);
     fields.category = normalizeCategory(fields.category);
     const list = readItems();
@@ -206,6 +212,9 @@ import { validateProductFormPayload } from './product-validation.mjs';
   }
 
   async function updateLocalProduct(id, payload) {
+    if (window.NAGA_SESSION?.role === 'viewer') {
+      throw new Error('Akun Seluruh Staff tidak diizinkan menambah atau mengubah data.');
+    }
     const fields = validateProductFormPayload(payload);
     fields.category = normalizeCategory(fields.category);
     const list = readItems();
@@ -607,6 +616,9 @@ import { validateProductFormPayload } from './product-validation.mjs';
     const button = make('button');
     button.type = 'button';
     button.dataset.tab = key;
+    if (key === 'update' && window.NAGA_SESSION?.role === 'viewer') {
+      button.hidden = true;
+    }
     button.setAttribute('aria-label', label);
     const iconNode = make('span', 'nav-icon', icon);
     const textNode = make('span', '', label);
@@ -758,6 +770,7 @@ import { validateProductFormPayload } from './product-validation.mjs';
   });
 
   function switchTab(key) {
+    if (key === 'update' && window.NAGA_SESSION?.role === 'viewer') return;
     // Every app tab is an authenticated view; restoring this class prevents a hidden main screen.
     document.body.classList.add('authenticated');
     if (key === 'profile') {
@@ -819,7 +832,9 @@ import { validateProductFormPayload } from './product-validation.mjs';
         item.done ? 'Selesai' : 'Tandai selesai'
       );
       action.type = 'button';
-      action.disabled = !!item.done;
+      const readOnly = window.NAGA_SESSION?.role === 'viewer';
+      action.disabled = !!item.done || readOnly;
+      if (readOnly && !item.done) action.textContent = 'Perlu tindakan';
       action.addEventListener('click', async () => {
         action.disabled = true;
         try {
@@ -941,7 +956,11 @@ import { validateProductFormPayload } from './product-validation.mjs';
   }
 
   function renderAll() {
-    const canManageProducts = window.NAGA_SESSION?.role === 'admin';
+    const role = window.NAGA_SESSION?.role;
+    const canManageProducts = role === 'admin';
+    const updateTab = nav.querySelector('[data-tab="update"]');
+    if (updateTab) updateTab.hidden = role === 'viewer';
+    if (role === 'viewer' && !$('updateScreen')?.hidden) switchTab('home');
     const productFormCard = $('productForm')?.closest('.module-card');
     const productEditPanel = $('editableProductList')?.closest('.module-card');
     if (productFormCard) productFormCard.hidden = !canManageProducts;

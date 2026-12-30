@@ -48,3 +48,12 @@ test('EXP AI remains included alongside the full app shell', () => {
   assert.match(backend, /app-shell\.js/);
   assert.match(workflow, /esbuild backend\.js --bundle/);
 });
+
+
+test('viewer account remains read-only while retaining read-only navigation and EXP AI', () => {
+  assert.match(shell, /role === 'viewer'[\s\S]{0,160}Akun Seluruh Staff hanya memiliki akses baca/);
+  assert.match(shell, /key === 'update'[\s\S]{0,160}button\.hidden = true/);
+  assert.match(shell, /readOnly[\s\S]{0,160}action\.disabled = !!item\.done \|\| readOnly/);
+  assert.match(shell, /role === 'viewer'[\s\S]{0,180}Tidak diizinkan menambah atau mengubah data/);
+  assert.match(backend, /profile\.role === 'viewer' \? 'none' : 'block'/);
+});

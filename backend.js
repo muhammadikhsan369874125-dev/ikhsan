@@ -622,10 +622,14 @@ function updateProfileScreen(profile) {
     profile.username || '-';
 
   document.getElementById('profileRole').textContent =
-    profile.role || '-';
+    profile.role === 'viewer' ? 'Seluruh Staff · Hanya lihat' : (profile.role || '-');
 
   // PIN tidak pernah dibaca dari database atau ditampilkan.
   document.getElementById('profilePin').textContent = '••••••';
+  const changePinBox = document.getElementById('changePinBox');
+  if (changePinBox) {
+    changePinBox.style.display = profile.role === 'viewer' ? 'none' : 'block';
+  }
   const adminButton = document.getElementById('adminStaffButton');
 
   if (adminButton) {
