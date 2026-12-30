@@ -62,6 +62,7 @@ Deno.serve(async (req: Request) => {
       actionDate: String(item.actionDate || "").slice(0, 20),
       expiryDate: String(item.expiryDate || "").slice(0, 20),
       done: Boolean(item.done),
+      isImport: Boolean(item.isImport),
       description: String(item.description || "").slice(0, 240)
     }));
 
@@ -73,8 +74,9 @@ DATA PRODUK (JSON): ${JSON.stringify(safeContext)}
 ATURAN OPERASIONAL YANG DIKETAHUI:
 - Keju: pengingat promo H-1 bulan sebelum expired.
 - Sosis/bakso satuan: tindakan H-7 hari sebelum expired.
-- Frozen food: pengingat promo/penanganan H-3 bulan.
-- Telur Fiesta dan So Good: permintaan promo H-16 sebelum expired.
+- Frozen food lokal: pengingat promo/penanganan H-3 bulan.
+- Barang impor dari kategori apa pun (termasuk Keju, Butter, Sosis/Bakso, dan Frozen Food): wajib minta promo H-6 bulan sebelum tanggal expired. Jika isImport=true, aturan H-6 bulan mengesampingkan aturan promo kategori lokal.
+- Telur Fiesta dan So Good lokal: permintaan promo H-16 sebelum expired.
 - Produk Mahkota/Juragan yang ditandai retur supplier harus mengikuti keterangan event; jangan mengubahnya menjadi promo.
 Bedakan tanggal tindakan dan tanggal expired. Status done berarti sudah ditangani.
 Jangan mengklaim telah mengubah data, mengirim notifikasi, membaca Google Calendar secara langsung, atau melakukan tindakan. Kamu hanya memberi analisis dan panduan.
